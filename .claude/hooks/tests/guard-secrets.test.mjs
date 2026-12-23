@@ -91,3 +91,10 @@ test('test_run_when_symlinks_form_a_loop_returns_exit_0', (t) => {
   symlinkSync('a.txt', join(root, 'b.txt'));
   assert.equal(run({ tool_input: { file_path: 'a.txt' } }, root).exitCode, 0);
 });
+
+for (const p of ['.env', 'a.pem', 'id_rsa', 'id_ed25519.pub', 'credentials.json', 'secrets.yaml', 'config/secrets.json']) {
+  test(`test_gitignore_when_${p}_ignores_it`, () => {
+    const repo = fileURLToPath(new URL('../../../', import.meta.url));
+    assert.equal(spawnSync('git', ['check-ignore', '-q', '--no-index', p], { cwd: repo }).status, 0);
+  });
+}
