@@ -36,5 +36,16 @@
         ]
       }
     ]
+  },
+  "skillOverrides": {
+    "api-design": "on",
+    "backend-patterns": "on",
+    "database-migrations": "on",
+    "security-review": "on",
+    "e2e-testing": "on",
+    "animate": "on",
+    "choreograph": "on",
+    "prototype": "on",
+    "design-taste-frontend": "off"
   }
 }
