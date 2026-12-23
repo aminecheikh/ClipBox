@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
-import { changedCodeFiles, run } from '../verify.mjs';
+import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { changedCodeFiles } from '../lib/code-changes.mjs';
+import { run } from '../verify.mjs';
+
+// Turn records go to the temp folder, so give this file its own.
+process.env.TMPDIR = mkdtempSync(join(tmpdir(), 'clipbox-turns-'));
+after(() => rmSync(process.env.TMPDIR, { recursive: true, force: true }));
 
 const CHECKS = {
   'pass.cjs': `require('node:fs').appendFileSync('ran.log', 'x'); process.exit(process.env.CI === '1' ? 0 : 1);`,
@@ -117,3 +123,48 @@ test('test_run_when_package_json_is_broken_reports_it_once', async (t) => {
   assert.match(first.stderr, /package\.json/);
   assert.equal((await run({ stop_hook_active: true }, root)).exitCode, 0);
 });
+
+function runScript(name, input, projectDir) {
+  const script = fileURLToPath(new URL(`../${name}`, import.meta.url));
+  const stdin = typeof input === 'string' ? input : JSON.stringify(input);
+  return spawnSync(process.execPath, [script], { input: stdin, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir } });
+}
+
+test('test_turn_when_unfinished_code_was_not_touched_runs_no_checks', (t) => {
+  const root = changeCode(tempRepo(t, { scripts: { test: 'node fail.cjs' } }));
+  const input = { session_id: 'question', cwd: root };
+  assert.equal(runScript('turn-start.mjs', input, root).status, 0);
+  assert.equal(runScript('verify.mjs', input, root).status, 0);
+});
+
+test('test_turn_when_unfinished_code_was_edited_further_runs_checks', (t) => {
+  const root = changeCode(tempRepo(t, { scripts: { test: 'node fail.cjs' } }));
+  const input = { session_id: 'edit', cwd: root };
+  runScript('turn-start.mjs', input, root);
+  writeFileSync(join(root, 'app.ts'), 'export const a = 1;');
+  assert.equal(runScript('verify.mjs', input, root).status, 2);
+});
+
+test('test_turn_when_only_another_session_was_recorded_runs_checks', (t) => {
+  const root = changeCode(tempRepo(t, { scripts: { test: 'node fail.cjs' } }));
+  runScript('turn-start.mjs', { session_id: 'first', cwd: root }, root);
+  assert.equal(runScript('verify.mjs', { session_id: 'second', cwd: root }, root).status, 2);
+});
+
+test('test_turn_when_work_moves_to_a_worktree_checks_the_worktree', (t) => {
+  const root = tempRepo(t, { scripts: { test: 'node fail.cjs' } });
+  const worktree = join(root, 'node_modules/worktree');
+  git(root, 'worktree', 'add', '-q', worktree);
+  mkdirSync(join(worktree, 'node_modules'));
+  runScript('turn-start.mjs', { session_id: 'move', cwd: root }, root);
+  changeCode(worktree);
+  assert.equal(runScript('verify.mjs', { session_id: 'move', cwd: worktree }, root).status, 2);
+});
+
+for (const name of ['turn-start.mjs', 'verify.mjs']) {
+  test(`test_${name}_when_it_crashes_warns_without_blocking`, (t) => {
+    const result = runScript(name, 'not json', tempRepo(t));
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /hook input/);
+  });
+}

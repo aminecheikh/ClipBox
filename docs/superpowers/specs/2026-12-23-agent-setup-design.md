@@ -59,10 +59,11 @@ design.
 |------|------|
 | Before an edit | Block edits to `.env`, key and credential files. Allow `.env.example`. |
 | After an edit | Format the file with Prettier. |
-| Before a turn ends | Run types, lint and tests if code changed. |
+| Before a turn ends | Run types, lint and tests if code changed during that turn. |
 
 The last two do nothing until the project has the tools installed. The final
-check must not trap Claude in an endless loop.
+check must not trap Claude in an endless loop, and must not push it to edit the
+developer's unfinished work. Hooks follow Claude into a worktree of this repo.
 
 ### Skills
 

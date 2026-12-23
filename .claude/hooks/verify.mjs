@@ -1,24 +1,12 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { extname, join } from 'node:path';
-import { isEntryPoint, runHook } from './lib/hook-io.mjs';
+import { join } from 'node:path';
+import { codeChangedThisTurn } from './lib/code-changes.mjs';
+import { WARN, isEntryPoint, runHook } from './lib/hook-io.mjs';
 
 const CHECKS = ['typecheck', 'lint', 'test'];
-const CODE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css', '.html', '.sql', '.json', '.svelte', '.vue'];
 const OUTPUT_LIMIT = 4000;
 const SCRIPT_TIMEOUT_MS = 90_000;
-const STATUS_PREFIX_LENGTH = 3;
-
-/** @returns {string[]} uncommitted code files, deleted ones included */
-export function changedCodeFiles(root) {
-  const args = ['status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all'];
-  const { status, stdout } = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
-  if (status !== 0) return [];
-  return stdout
-    .split('\0')
-    .map((entry) => entry.slice(STATUS_PREFIX_LENGTH))
-    .filter((file) => CODE_EXTENSIONS.includes(extname(file).toLowerCase()));
-}
 
 function killGroup(child) {
   try {
@@ -79,7 +67,7 @@ async function failedChecks(root, timeoutMs) {
 /** @returns {Promise<import('./lib/hook-io.mjs').HookResult>} */
 export async function run(input, root, { scriptTimeoutMs = SCRIPT_TIMEOUT_MS } = {}) {
   const ready = ['package.json', 'node_modules'].every((name) => existsSync(join(root, name)));
-  if (!ready || changedCodeFiles(root).length === 0) return { exitCode: 0 };
+  if (!ready || !codeChangedThisTurn(input.session_id, root)) return { exitCode: 0 };
 
   const failures = await failedChecks(root, scriptTimeoutMs);
   if (failures.length === 0) return { exitCode: 0 };
@@ -92,4 +80,5 @@ export async function run(input, root, { scriptTimeoutMs = SCRIPT_TIMEOUT_MS } =
   return { exitCode: 2, stderr: `Fix these before finishing.\n${report}\n` };
 }
 
-if (isEntryPoint(import.meta.url)) await runHook(run);
+// Blocking on a crash could keep the turn from ever ending.
+if (isEntryPoint(import.meta.url)) await runHook(run, { onCrash: WARN });

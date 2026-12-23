@@ -43,17 +43,19 @@ design before adding them.
 
 ## Hooks
 
-`.claude/settings.json` runs three hooks:
+`.claude/settings.json` runs these hooks:
 
 - `guard-secrets.mjs` blocks edits to `.env`, key and credential files. It covers
   the edit tools, not shell commands, so do not write secrets from the shell.
   Put placeholders in `.env.example`.
 - `format.mjs` runs the project's Prettier on each edited file.
 - `verify.mjs` runs the `typecheck`, `lint` and `test` scripts before a turn
-  ends, if code has uncommitted changes. Failures get one repair attempt, then
-  the developer sees a message.
+  ends, if uncommitted code changed during the turn. `turn-start.mjs` records
+  the starting point. Failures get one repair attempt, then the developer sees a
+  message. Fix what this turn broke, not the developer's unfinished work.
 
-The last two wait until `package.json` and `node_modules` exist. When creating
+Formatting and checks wait until `package.json` and `node_modules` exist. A new
+worktree needs its own install before they run there. When creating
 `package.json`, define all three scripts, include the hook tests in `test`, and
 make sure `test` exits instead of watching.
 
