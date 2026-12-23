@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import { runHook } from './lib/hook-io.mjs';
+import { isEntryPoint, runHook } from './lib/hook-io.mjs';
 
 const CHECKS = ['typecheck', 'lint', 'test'];
 const CODE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css', '.html', '.sql', '.json', '.svelte', '.vue'];
@@ -58,9 +58,17 @@ function runCheck(name, root, timeoutMs) {
   });
 }
 
+function readScripts(root) {
+  try {
+    return { scripts: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts ?? {} };
+  } catch (error) {
+    return { scripts: {}, problem: { name: 'package.json', output: error.message } };
+  }
+}
+
 async function failedChecks(root, timeoutMs) {
-  const { scripts = {} } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  const failures = [];
+  const { scripts, problem } = readScripts(root);
+  const failures = problem ? [problem] : [];
   for (const name of CHECKS.filter((check) => scripts[check])) {
     const result = await runCheck(name, root, timeoutMs);
     if (!result.passed) failures.push(result);
@@ -84,4 +92,4 @@ export async function run(input, root, { scriptTimeoutMs = SCRIPT_TIMEOUT_MS } =
   return { exitCode: 2, stderr: `Fix these before finishing.\n${report}\n` };
 }
 
-if (import.meta.main) await runHook(run);
+if (isEntryPoint(import.meta.url)) await runHook(run);

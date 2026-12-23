@@ -77,3 +77,17 @@ test('test_script_when_input_is_not_json_exits_2', (t) => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /hook input/i);
 });
+
+test('test_run_when_symlinks_lead_to_a_missing_env_returns_exit_2', (t) => {
+  const root = tempDir(t);
+  symlinkSync('.env', join(root, 'middle.txt'));
+  symlinkSync('middle.txt', join(root, 'notes.txt'));
+  assert.equal(run({ tool_input: { file_path: 'notes.txt' } }, root).exitCode, 2);
+});
+
+test('test_run_when_symlinks_form_a_loop_returns_exit_0', (t) => {
+  const root = tempDir(t);
+  symlinkSync('b.txt', join(root, 'a.txt'));
+  symlinkSync('a.txt', join(root, 'b.txt'));
+  assert.equal(run({ tool_input: { file_path: 'a.txt' } }, root).exitCode, 0);
+});

@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
-import { runHook } from './lib/hook-io.mjs';
+import { isEntryPoint, runHook } from './lib/hook-io.mjs';
 
 const TIME_LIMIT_MS = 20_000;
 
@@ -28,4 +28,4 @@ export function run(input, root) {
   return { exitCode: 2, stderr: `Prettier could not format ${requested}:\n${details}\n` };
 }
 
-if (import.meta.main) await runHook(run);
+if (isEntryPoint(import.meta.url)) await runHook(run);

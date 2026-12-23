@@ -108,3 +108,12 @@ test('test_changedCodeFiles_when_not_a_git_repo_returns_nothing', (t) => {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   assert.deepEqual(changedCodeFiles(root), []);
 });
+
+test('test_run_when_package_json_is_broken_reports_it_once', async (t) => {
+  const root = tempRepo(t, { scripts: {} });
+  writeFileSync(join(root, 'package.json'), '{ "scripts": ');
+  const first = await run({}, root);
+  assert.equal(first.exitCode, 2);
+  assert.match(first.stderr, /package\.json/);
+  assert.equal((await run({ stop_hook_active: true }, root)).exitCode, 0);
+});
