@@ -1,4 +1,5 @@
-import { expect, test } from 'vitest';
+import { env } from 'cloudflare:test';
+import { expect, test, vi } from 'vitest';
 import { call, join, KEY, OTHER_KEY, signIn, useLink, whoAmI } from './api.ts';
 import { invite, MAYA, rows } from './helpers.ts';
 
@@ -26,6 +27,25 @@ test('test_use_when_sent_twice_at_once_succeeds_once', async () => {
   const answers = await Promise.all([useLink(token), useLink(token, OTHER_KEY)]);
   expect(answers.map(({ status }) => status).sort()).toEqual([200, 410]);
   expect(await rows('SELECT person_id FROM sessions')).toHaveLength(1);
+});
+
+test('test_use_when_saving_fails_link_still_works_afterwards', async () => {
+  const token = await invite();
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  await env.DB.prepare(
+    "CREATE TRIGGER broken BEFORE UPDATE ON people BEGIN SELECT RAISE(ABORT, 'broken'); END",
+  ).run();
+  expect((await useLink(token)).status).toBe(500);
+  await env.DB.prepare('DROP TRIGGER broken').run();
+  expect((await useLink(token)).status).toBe(200);
+});
+
+test('test_use_when_link_was_used_changes_nothing', async () => {
+  const token = await invite();
+  const { cookie } = await useLink(token);
+  await useLink(token, OTHER_KEY);
+  expect(await whoAmI(cookie)).toEqual({ person: { name: 'Maya', role: 'friend' } });
+  expect((await signIn(MAYA, KEY)).status).toBe(200);
 });
 
 test('test_use_when_link_is_old_returns_410', async () => {

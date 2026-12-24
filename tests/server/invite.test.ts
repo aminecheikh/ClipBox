@@ -1,12 +1,8 @@
 import { env } from 'cloudflare:test';
 import { expect, test } from 'vitest';
 import { emailHash, sha256Hex } from '../../src/server/auth/secrets.ts';
-import {
-  findPersonByEmail,
-  findPersonById,
-  savePasswordStatement,
-} from '../../src/server/people/store.ts';
-import { MAYA, invite, rows } from './helpers.ts';
+import { findPersonByEmail, findPersonById } from '../../src/server/people/store.ts';
+import { MAYA, invite, rows, setPassword } from './helpers.ts';
 
 const DAY = 86_400_000;
 const NOW = 1_800_000_000_000;
@@ -28,7 +24,7 @@ test('test_buildInvite_when_person_is_new_creates_person_and_link', async () => 
 test('test_buildInvite_when_person_exists_keeps_them_and_replaces_old_links', async () => {
   await invite();
   const before = await findPersonByEmail(env.DB, MAYA);
-  await savePasswordStatement(env.DB, before?.id ?? '', 'salt', 'hash').run();
+  await setPassword(before?.id ?? '', 'salt', 'hash');
   const token = await invite({ name: 'Somebody else' });
   expect(await findPersonByEmail(env.DB, MAYA)).toEqual({
     ...before,

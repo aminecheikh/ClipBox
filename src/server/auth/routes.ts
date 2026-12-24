@@ -2,18 +2,13 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { z } from 'zod';
 import { linkInput, signInInput, useLinkInput, type Person } from '../../shared/schemas.ts';
-import {
-  findPersonByEmail,
-  findPersonById,
-  savePasswordStatement,
-  type PersonRow,
-} from '../people/store.ts';
+import { findPersonByEmail, findPersonById, type PersonRow } from '../people/store.ts';
 import { fail } from '../request-guard.ts';
 import { clearAttemptsStatement, reserveAttempt } from './attempts.store.ts';
-import { claimLink, findLink } from './links.store.ts';
+import { findLink, redeemLink } from './links.store.ts';
 import { sameHash } from './same-hash.ts';
 import { emailHash, hashKey, newSalt } from './secrets.ts';
-import { endSession, endSessionsStatement, readSession, startSession } from './sessions.store.ts';
+import { endSession, readSession, startSession } from './sessions.store.ts';
 
 export type SignedInApp = { Bindings: Env; Variables: { personId: string } };
 type App = { Bindings: Env };
@@ -70,17 +65,14 @@ export const authRoutes = new Hono<App>()
     const input = await readBody(c, useLinkInput);
     if (!input) return fail(c, 400, 'bad-request');
     const db = c.env.DB;
-    const link = await claimLink(db, input.token, Date.now());
+    const link = await findLink(db, input.token, Date.now());
     const person = link && (await findPersonById(db, link.personId));
     if (!person) return fail(c, 410, 'link-expired');
     const salt = newSalt();
     const keyHash = await hashKey(input.key, salt);
-    await db.batch([
-      savePasswordStatement(db, person.id, salt, keyHash),
-      endSessionsStatement(db, person.id),
-      clearAttemptsStatement(db, await emailHash(person.email)),
-    ]);
-    return signInAs(c, person, keyHash);
+    const now = Date.now();
+    const isRedeemed = await redeemLink(db, { token: input.token, person, salt, keyHash, now });
+    return isRedeemed ? signInAs(c, person, keyHash) : fail(c, 410, 'link-expired');
   })
   .post('/session', async (c) => {
     const input = await readBody(c, signInInput);

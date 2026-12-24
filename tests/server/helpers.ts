@@ -22,3 +22,9 @@ export async function invite(invitation: Invitation = {}): Promise<string> {
 export async function rows<Row>(sql: string): Promise<Row[]> {
   return (await env.DB.prepare(sql).all<Row>()).results;
 }
+
+export async function setPassword(personId: string, salt: string, keyHash: string): Promise<void> {
+  await env.DB.prepare('UPDATE people SET salt = ?, key_hash = ? WHERE id = ?')
+    .bind(salt, keyHash, personId)
+    .run();
+}

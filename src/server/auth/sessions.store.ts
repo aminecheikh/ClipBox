@@ -63,6 +63,3 @@ export async function endSession(db: D1Database, token: string): Promise<void> {
     .bind(await sha256Hex(token))
     .run();
 }
-
-export const endSessionsStatement = (db: D1Database, personId: string): D1PreparedStatement =>
-  db.prepare('DELETE FROM sessions WHERE person_id = ?').bind(personId);

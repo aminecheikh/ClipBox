@@ -1,13 +1,8 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, expect, test } from 'vitest';
-import {
-  endSession,
-  endSessionsStatement,
-  readSession,
-  startSession,
-} from '../../src/server/auth/sessions.store.ts';
-import { findPersonByEmail, savePasswordStatement } from '../../src/server/people/store.ts';
-import { MAYA, invite, rows } from './helpers.ts';
+import { endSession, readSession, startSession } from '../../src/server/auth/sessions.store.ts';
+import { findPersonByEmail } from '../../src/server/people/store.ts';
+import { MAYA, invite, rows, setPassword } from './helpers.ts';
 
 const DAY = 86_400_000;
 const NOW = 1_800_000_000_000;
@@ -18,7 +13,7 @@ beforeEach(async () => {
   await invite();
   personId = (await findPersonByEmail(env.DB, MAYA))?.id ?? '';
   maya = { id: personId, keyHash: 'hash' };
-  await savePasswordStatement(env.DB, personId, 'salt', 'hash').run();
+  await setPassword(personId, 'salt', 'hash');
 });
 
 async function start(now: number): Promise<string> {
@@ -70,12 +65,10 @@ test('test_endSession_when_called_ends_only_that_one', async () => {
   await endSession(env.DB, phone);
   expect(await readSession(env.DB, phone, NOW)).toBeNull();
   expect(await readSession(env.DB, laptop, NOW)).toEqual({ personId });
-  await endSessionsStatement(env.DB, personId).run();
-  expect(await readSession(env.DB, laptop, NOW)).toBeNull();
 });
 
 test('test_startSession_when_password_changed_meanwhile_starts_nothing', async () => {
-  await savePasswordStatement(env.DB, personId, 'new salt', 'new hash').run();
+  await setPassword(personId, 'new salt', 'new hash');
   expect(await startSession(env.DB, maya, NOW)).toBeNull();
   expect(await lastVisits()).toEqual([]);
 });
