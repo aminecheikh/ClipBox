@@ -2,6 +2,7 @@
 
 Status: approved by the developer on 2026-12-24, with two changes included below:
 visitors see the characters without names, and trips can get a confirmed date.
+Details for step 2 were added with its plan, `2026-12-24-people-and-villa.md`.
 
 ## Why
 
@@ -66,17 +67,21 @@ API returns only looks, in a random order, without names, lines, emails or ids.
 ### First visit
 
 1. The owner adds a friend and copies their personal link into a chat.
-2. The friend opens it and sees their own character: "Is that you?"
+2. The friend opens it and sees their own character: "Is that you?" Someone who got
+   the wrong link taps "That's not me" and is told to ask for their own.
 3. They type a password twice, or tap "Suggest one" for four random words.
 4. They land in the villa, signed in on that device.
 
-A forgotten password works the same way, with a new link from the owner.
+A forgotten password works the same way, with a new link from the owner. Someone who
+knows their password changes it under "My character", by typing the old one first.
+That signs out their other devices.
 
 ### Villa
 
 The approved prototype: the whole scene on a wide screen, a close-up on a phone,
 characters who change activity, and speech bubbles. "Trips" opens the trips.
-"My character" lets people change their own name and lines.
+"My character" lets people change their own name, lines and password. The villa shows
+friends who have picked a password. It has room for 20.
 
 ### Trips
 
@@ -120,10 +125,11 @@ password check depends on it.
 | Propose, join or leave a trip | Anyone signed in |
 | Mark free days | Only for yourself |
 | Change a name and lines | Yourself, or the owner |
+| Change a password | Yourself, with the old one |
 | Change or delete a trip, pick its dates | Its proposer, or the owner |
 | Agree to the dates | Anyone on that trip, for themselves |
 | Confirm the dates without everyone | The owner |
-| Add or remove people, make links | The owner |
+| Add or remove people, make links | The owner, but not for an owner's account |
 
 - Free days belong to a person, not to a trip. Mark them once and they count for
   every trip you join. Trips only show the days of people who joined.
@@ -207,10 +213,14 @@ feature's tables or files.
 | `trips` | name, scene, first and last month, days, place facts, proposer, picked first day, confirmed time |
 | `trip_people` | trip, person, joined time, first day agreed to |
 | `free_days` | person, date |
+| `scene_words` | words painted in a scene, such as the sign over the hot tub |
 
 A look is data: hair, colours, clothes and marks from a fixed set of parts. The
 repo holds the parts and made-up people. The real characters are loaded into the
-database from the developer's private file with a local command.
+database from the developer's private file with a local command, and only for friends
+marked as having agreed. Everyone else gets a made-up starter look. A habit, such as
+climbing the roof, and the group's own words are data too, so the code tells nobody
+who they belong to. Visitors never get the words.
 
 ### Places and weather
 
