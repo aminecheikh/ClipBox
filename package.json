@@ -9,6 +9,7 @@
     "dev": "vite build && wrangler dev --local-protocol https",
     "build": "vite build",
     "invite": "node scripts/invite.ts",
+    "e2e": "playwright test",
     "types": "wrangler types src/server/worker-env.d.ts",
     "typecheck": "tsc -b",
     "lint": "eslint . && prettier --check .",
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.13.2",
+    "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

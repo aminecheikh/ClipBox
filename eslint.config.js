@@ -9,6 +9,8 @@ export default tseslint.config(
       '.claude',
       '.superpowers',
       '*.js',
+      'test-results',
+      'playwright-report',
       'src/server/worker-env.d.ts',
     ],
   },
