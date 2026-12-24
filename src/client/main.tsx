@@ -1,3 +1,5 @@
+import '@fontsource/jersey-15/latin.css';
+import '@fontsource/jersey-15/latin-ext.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';

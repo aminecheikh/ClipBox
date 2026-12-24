@@ -29,8 +29,8 @@ person and prints their link.
 
 ## Put it online
 
-`npm run release` builds the app, updates the online database and publishes the
-Worker. Run `npx wrangler login` once before.
+`npm run release` builds the app, backs up the online database, updates it and
+publishes the Worker. It stops at the first problem. Run `npx wrangler login` once before.
 
 `npm run invite -- --remote` creates a person online and prints their link. Run it
 in your own terminal window, because it handles a real email and a working link.
@@ -38,7 +38,23 @@ in your own terminal window, because it handles a real email and a working link.
 `npm run gate` checks a release: it signs a made-up `@example.test` person in 8
 times. Remove that person from the online database afterwards.
 
+## Backups
+
+`npm run backup` saves the online database to `../clipbox data/backups`, outside the
+repo, because it holds real emails. To check or use a backup, load it into an empty
+database first:
+
+```sh
+npx wrangler d1 execute clipbox --local --persist-to <empty folder> --file <backup>
+```
+
+For a mistake in the last 7 days, `npx wrangler d1 time-travel --help` is quicker.
+
 ## Credits
+
+The pixel font is [Jersey 15](https://github.com/scfried/soft-type-jersey) by The
+Soft Type Project Authors, under the
+[SIL Open Font License 1.1](https://openfontlicense.org).
 
 Suggested passwords use the short word list by the
 [Electronic Frontier Foundation](https://www.eff.org/dice), licensed under
