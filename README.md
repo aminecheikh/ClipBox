@@ -27,6 +27,17 @@ person and prints their link.
 | `npm test` | Rules, API and hook tests |
 | `npm run e2e` | Browser tests. Run `npx playwright install chromium webkit` once before |
 
+## Put it online
+
+`npm run release` builds the app, updates the online database and publishes the
+Worker. Run `npx wrangler login` once before.
+
+`npm run invite -- --remote` creates a person online and prints their link. Run it
+in your own terminal window, because it handles a real email and a working link.
+
+`npm run gate` checks a release: it signs a made-up `@example.test` person in 8
+times. Remove that person from the online database afterwards.
+
 ## Credits
 
 Suggested passwords use the short word list by the
