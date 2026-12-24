@@ -1,0 +1,20 @@
+import type { Failure } from '../api.ts';
+
+const SECONDS_PER_MINUTE = 60;
+
+export function messageFor(error: Failure['error'], waitSeconds = 0): string {
+  switch (error) {
+    case 'wrong-sign-in':
+      return "That email and password don't match. Check both, or ask for a new link.";
+    case 'wait': {
+      const minutes = Math.ceil(waitSeconds / SECONDS_PER_MINUTE);
+      return `Too many tries. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+    }
+    case 'link-expired':
+      return 'This link has worn out. Ask whoever sent it for a new one.';
+    case 'offline':
+      return 'No connection. Check your internet and try again.';
+    default:
+      return 'Something broke on our side. Try again in a moment.';
+  }
+}
