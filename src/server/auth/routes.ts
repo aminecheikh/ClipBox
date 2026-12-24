@@ -9,6 +9,7 @@ import { findLink, redeemLink } from './links.store.ts';
 import { sameHash } from './same-hash.ts';
 import { emailHash, hashKey, newSalt } from './secrets.ts';
 import { endSession, readSession, startSession } from './sessions.store.ts';
+import { limitSignIns } from './sign-in-limit.ts';
 
 export type SignedInApp = { Bindings: Env; Variables: { personId: string } };
 type App = { Bindings: Env };
@@ -74,7 +75,7 @@ export const authRoutes = new Hono<App>()
     const isRedeemed = await redeemLink(db, { token: input.token, person, salt, keyHash, now });
     return isRedeemed ? signInAs(c, person, keyHash) : fail(c, 410, 'link-expired');
   })
-  .post('/session', async (c) => {
+  .post('/session', limitSignIns, async (c) => {
     const input = await readBody(c, signInInput);
     if (!input) return fail(c, 400, 'bad-request');
     const db = c.env.DB;
