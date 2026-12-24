@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite build && wrangler dev --local-protocol https",
     "build": "vite build",
+    "invite": "node scripts/invite.ts",
     "types": "wrangler types src/server/worker-env.d.ts",
     "typecheck": "tsc -b",
     "lint": "eslint . && prettier --check .",
