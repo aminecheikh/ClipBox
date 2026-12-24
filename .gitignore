@@ -13,3 +13,5 @@ secrets.yml
 .DS_Store
 .claude/settings.local.json
 .claude/worktrees/
+private pictures*/
+.superpowers/

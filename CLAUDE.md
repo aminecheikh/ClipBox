@@ -21,6 +21,23 @@ we go? Photo albums, collages and other shared things may follow.
   a readable fallback.
 - Respect reduced-motion settings. Text stays readable over moving scenery.
 
+## Private material
+
+The developer keeps photos, videos and other private references in
+`../private pictures for clipbox`, next to this repo. This repo is public.
+
+- Look at those files only as reference for drawing. Leave them where they are.
+- Nothing from that folder goes to GitHub, the live app or any other online
+  service. That covers originals, copies, crops, traced or converted versions,
+  embedded image data, and screenshots that show them, including in commits,
+  issues and pull requests.
+- Do not write down private details seen in them, such as faces, full names,
+  addresses or photo locations.
+- Pixel art drawn from scratch may ship. Ask the developer before publishing a
+  character based on a real friend.
+- Friends' names, emails, answers and uploads live in the database, never in the
+  repo. Use made-up people in tests and examples.
+
 ## Architecture
 
 - Build a solid base that can take new features. Keep boundaries clear, so each
