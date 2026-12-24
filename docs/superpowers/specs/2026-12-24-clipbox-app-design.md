@@ -2,7 +2,9 @@
 
 Status: approved by the developer on 2026-12-24, with two changes included below:
 visitors see the characters without names, and trips can get a confirmed date.
-Details for step 2 were added with its plan, `2026-12-24-people-and-villa.md`.
+Later that day the developer changed the first one: the villa is only for people who
+are signed in, and all characters are there before anyone has an account. Details for
+step 2 were added with its plan, `2026-12-24-people-and-villa.md`.
 
 ## Why
 
@@ -17,7 +19,7 @@ days without asking anyone how.
 ## Goals
 
 - Each friend signs in with an email and a password, and has a character.
-- The first screen is the villa scene, with everyone in it doing things.
+- The first screen after signing in is the villa, with everyone in it doing things.
 - Anyone signed in can propose a trip. Others join it like an event.
 - A calendar of whole days shows when most people on a trip are free.
 - Each trip has its own scene, drawn from its place and month.
@@ -60,13 +62,13 @@ shutting down, needing a card, or offering less.
 
 ### A visitor without an account
 
-The villa with everyone's characters and a "Come in" button. No names and no speech
-bubbles, since the address is public and the lines can contain names. The public
-API returns only looks, in a random order, without names, lines, emails or ids.
+The sign-in form with the CLIPBOX towels from the villa as its logo. No villa, no
+characters and no names. The server tells visitors nothing about the group.
 
 ### First visit
 
-1. The owner adds a friend and copies their personal link into a chat.
+1. The owner picks the friend's character, types their email and sends the personal
+   link in a private chat.
 2. The friend opens it and sees their own character: "Is that you?" Someone who got
    the wrong link taps "That's not me" and is told to ask for their own.
 3. They type a password twice, or tap "Suggest one" for four random words.
@@ -80,8 +82,9 @@ That signs out their other devices.
 
 The approved prototype: the whole scene on a wide screen, a close-up on a phone,
 characters who change activity, and speech bubbles. "Trips" opens the trips.
-"My character" lets people change their own name, lines and password. The villa shows
-friends who have picked a password. It has room for 20.
+"My character" lets people change their own name, lines and password. All
+characters are in the villa from the start, also those without an account. It has
+room for 20.
 
 ### Trips
 
@@ -111,17 +114,17 @@ others.
 
 ### Owner page
 
-Add or remove a friend, make a new link, and correct anyone's character. Removing
-a friend deletes their character, days and sessions after a confirmation. Trips
-they proposed stay and pass to the owner. Changing an email needs a new link, since the
-password check depends on it.
+A list of all characters. The owner connects one to an email, which makes the account
+and its link, makes a new link, corrects names and lines, and adds a character.
+Removing an account ends its sessions and deletes its free days after a confirmation,
+and the character stays for the next invitation. A character without an account can be
+deleted. Trips the person proposed stay and pass to the owner.
 
 ## Rules
 
 | Action | Who |
 |---|---|
-| See the characters without names | Everyone |
-| See names, lines, trips and free days | Anyone signed in |
+| See the villa, names, lines, trips and free days | Anyone signed in |
 | Propose, join or leave a trip | Anyone signed in |
 | Mark free days | Only for yourself |
 | Change a name and lines | Yourself, or the owner |
@@ -206,7 +209,8 @@ feature's tables or files.
 
 | Table | Holds |
 |---|---|
-| `people` | email, name, role, look, lines, password salt and hash |
+| `people` | email, name, role, password salt and hash |
+| `characters` | name, look, lines, account if there is one |
 | `links` | token hash, person, expiry, used time |
 | `sessions` | token hash, person, created, last visit |
 | `sign_in_attempts` | hash of the email, count, blocked until |
@@ -217,10 +221,9 @@ feature's tables or files.
 
 A look is data: hair, colours, clothes and marks from a fixed set of parts. The
 repo holds the parts and made-up people. The real characters are loaded into the
-database from the developer's private file with a local command, and only for friends
-marked as having agreed. Everyone else gets a made-up starter look. A habit, such as
-climbing the roof, and the group's own words are data too, so the code tells nobody
-who they belong to. Visitors never get the words.
+database from the developer's private file with a local command. A character added on
+the website gets a made-up starter look. A habit, such as climbing the roof, and the
+group's own words are data too, so the code tells nobody who they belong to.
 
 ### Places and weather
 
@@ -279,8 +282,8 @@ Each step ends with something that works online, in its own small pull requests.
 3. **Trips.** Proposing, joining, the calendar, best dates and trip scenes.
 4. **Confirming a date.** Picking dates, agreeing, the owner's confirmation and the
    calendar file.
-5. **Invite the group.** Backups, a last check on real phones, and each friend's OK
-   before their character goes online.
+5. **Invite the group.** A last check on real phones, then everyone gets their link. The
+   developer confirmed on 2026-12-24 that all friends agree to their characters.
 
 ## Room to grow
 
