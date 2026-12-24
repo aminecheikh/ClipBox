@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type { Look } from '../../src/shared/look.ts';
 import type { CrewMember } from '../../src/shared/schemas.ts';
 import type { Invited } from './invite.ts';
@@ -7,11 +7,12 @@ import type { Invited } from './invite.ts';
 export const PASSWORD = 'the duck stole my towel';
 export const SMALL_PHONE = { width: 360, height: 640 };
 
-export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+export const button = (page: Page | Locator, name: string) =>
+  page.getByRole('button', { name, exact: true });
 export const heading = (page: Page, name: string) => page.getByRole('heading', { name });
 export const characters = (page: Page) => page.getByRole('button', { name: /^Character \d+$/ });
 
-export const comeIn = (page: Page) => button(page, 'Come in').click();
+export const comeIn = (page: Page | Locator) => button(page, 'Come in').click();
 
 export async function expectVilla(page: Page) {
   await expect(heading(page, 'The villa')).toBeAttached();
@@ -39,7 +40,7 @@ export async function join(page: Page, invited: Invited) {
   await expectVilla(page);
 }
 
-export async function signIn(page: Page, email: string, password = PASSWORD) {
+export async function signIn(page: Page | Locator, email: string, password = PASSWORD) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await comeIn(page);

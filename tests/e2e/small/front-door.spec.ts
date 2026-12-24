@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { readMadeUp } from '../invite.ts';
 import {
   button,
@@ -15,6 +15,7 @@ import {
   tapCharacter,
 } from '../steps.ts';
 import { fillVilla } from './fill.ts';
+import { test } from '../visitor.ts';
 
 const MAYA = { kind: 'own' } as const;
 

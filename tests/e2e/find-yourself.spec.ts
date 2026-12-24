@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { readMadeUp, takeInvite } from './invite.ts';
 import {
   button,
@@ -12,6 +12,7 @@ import {
   SMALL_PHONE,
   tapCharacter,
 } from './steps.ts';
+import { test } from './visitor.ts';
 
 test('test_findYourself_when_wrong_twice_then_right_signs_in', async ({ page }) => {
   const mine = await openCrew(page, await takeInvite('own'));

@@ -9,7 +9,7 @@ import type { Character, Person } from '../../src/shared/schemas.ts';
 import { DATABASE_FOLDER, runSql, START_EMPTY } from './databases.ts';
 
 /** Most tests skip the game. With a look of their own, people have to find themselves first. */
-const INVITES = { starter: 60, own: 10 } as const;
+const INVITES = { starter: 80, own: 10 } as const;
 const TAKEN = '.taken.json';
 
 type Kind = keyof typeof INVITES;

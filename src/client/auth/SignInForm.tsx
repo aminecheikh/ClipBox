@@ -1,15 +1,18 @@
 import { useState, type ReactNode, type SubmitEvent } from 'react';
+import { normalizeEmail } from '../../shared/email.ts';
 import type { Person } from '../../shared/schemas.ts';
 import { FormEnd } from './FormEnd.tsx';
 import { useSignIn } from './useSignIn.ts';
 
-type Props = { onSignedIn: (person: Person) => void; children: ReactNode };
+type Props = { onSignedIn: (person: Person, email: string) => void; children: ReactNode };
 
 /** Email and password. The heading comes from whoever shows the form. */
 export function SignInForm({ onSignedIn, children }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { isBusy, problem, setProblem, signIn } = useSignIn(onSignedIn);
+  const { isBusy, problem, setProblem, signIn } = useSignIn((person) =>
+    onSignedIn(person, normalizeEmail(email)),
+  );
 
   const submit = (event: SubmitEvent) => {
     event.preventDefault();

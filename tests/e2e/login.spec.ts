@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
 import { takeInvite } from './invite.ts';
 import {
   button,
@@ -16,6 +16,7 @@ import {
   skipTheGame,
   SMALL_PHONE,
 } from './steps.ts';
+import { test } from './visitor.ts';
 
 const join = async (page: Page) => {
   const invited = await takeInvite();

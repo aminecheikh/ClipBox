@@ -16,9 +16,13 @@ export function newPasswordProblem({ password, repeated }: NewPassword): string 
   return password === repeated ? null : 'The two passwords are different.';
 }
 
-type Props = { value: NewPassword; onChange: (value: NewPassword) => void };
+type Props = {
+  label?: string;
+  value: NewPassword;
+  onChange: (value: NewPassword) => void;
+};
 
-export function PasswordFields({ value, onChange }: Props) {
+export function PasswordFields({ label = 'Password', value, onChange }: Props) {
   const [isVisible, setIsVisible] = useState(false);
   const [isSuggested, setIsSuggested] = useState(false);
   const type = isVisible ? 'text' : 'password';
@@ -37,7 +41,7 @@ export function PasswordFields({ value, onChange }: Props) {
   return (
     <>
       <label>
-        Password
+        {label}
         <input
           type={type}
           autoComplete="new-password"

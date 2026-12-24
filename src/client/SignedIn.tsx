@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import type { Look } from '../shared/look.ts';
 import type { Person } from '../shared/schemas.ts';
 import { callApi } from './api.ts';
@@ -19,27 +19,41 @@ type Props = {
   onSignedOut: () => void;
 };
 
-/** Every page behind the sign-in. If the session ends, the page stays and the form comes over it. */
-export function SignedIn({ route, tapped, onGreeted, onSignedInAgain, onSignedOut }: Props) {
+/** Knows when the session ends, and whose page is open then. */
+function useVisits(onSignedInAgain: (person: Person) => void) {
   const [isSignedOut, setIsSignedOut] = useState(false);
   const [visit, setVisit] = useState(0);
+  const [pageOwner, setPageOwner] = useState(0);
+  const owner = useRef<string | null>(null);
 
   const call = useCallback<typeof callApi>(async (method, path, body) => {
     const result = await callApi(method, path, body);
     if (!result.ok && result.error === 'signed-out') setIsSignedOut(true);
     return result as never;
   }, []);
-  const session = useMemo<Session>(() => ({ call, visit }), [call, visit]);
+  const belongsTo = useCallback((email: string | null) => {
+    owner.current = email;
+  }, []);
+  const session = useMemo<Session>(() => ({ call, visit, belongsTo }), [call, visit, belongsTo]);
 
-  const comeBack = (again: Person) => {
+  const comeBack = (again: Person, email: string) => {
+    const isSomebodyElse = owner.current !== null && owner.current !== email;
+    if (isSomebodyElse) setPageOwner((count) => count + 1);
     setIsSignedOut(false);
     setVisit((count) => count + 1);
     onSignedInAgain(again);
   };
+  const stayOut = () => setIsSignedOut(false);
+  return { session, isSignedOut, pageOwner, comeBack, stayOut };
+}
+
+/** Every page behind the sign-in. If the session ends, the page stays and the form comes over it. */
+export function SignedIn({ route, tapped, onGreeted, onSignedInAgain, onSignedOut }: Props) {
+  const { session, isSignedOut, pageOwner, comeBack, stayOut } = useVisits(onSignedInAgain);
 
   return (
     <SessionContext value={session}>
-      <Suspense fallback={<p className="plank notice">Opening the gate...</p>}>
+      <Suspense key={pageOwner} fallback={<p className="plank notice">Opening the gate...</p>}>
         {route === 'me' ? (
           <MyCharacterPage onSignedOut={onSignedOut} />
         ) : (
@@ -47,7 +61,7 @@ export function SignedIn({ route, tapped, onGreeted, onSignedInAgain, onSignedOu
         )}
       </Suspense>
       {isSignedOut && (
-        <Dialog label="Sign in again" onClose={() => setIsSignedOut(false)}>
+        <Dialog label="Sign in again" onClose={stayOut}>
           <div className="inside">
             <SignInForm onSignedIn={comeBack}>
               <h2>You were signed out</h2>

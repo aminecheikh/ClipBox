@@ -70,6 +70,7 @@ input:read-only {
 }
 
 button {
+  padding-inline: min(0.75rem, 4vw);
   background: white;
   font: 400 1.4rem/1.2 var(--pixel-font);
   overflow-wrap: break-word;
@@ -116,8 +117,9 @@ dialog {
 }
 
 .box {
+  --pad: clamp(16px, 6vw, 28px);
   margin: clamp(1rem, 8vh, 6rem) auto;
-  padding: clamp(16px, 6vw, 28px);
+  padding: var(--pad);
 }
 
 .box button.main {
@@ -129,6 +131,10 @@ dialog {
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-bottom: 1rem;
+}
+
+.row > * {
+  max-width: 100%;
 }
 
 .row:last-child {
@@ -226,7 +232,7 @@ dialog::backdrop {
 }
 
 .box .who {
-  margin: calc(-1 * clamp(16px, 6vw, 28px));
+  margin: calc(-1 * var(--pad));
   margin-bottom: 1.25rem;
 }
 

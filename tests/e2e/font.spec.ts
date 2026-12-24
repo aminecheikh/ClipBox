@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { takeInvite } from './invite.ts';
+import { test } from './visitor.ts';
 
 const SLOW_FONT_MS = 1_500;
 

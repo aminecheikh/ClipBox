@@ -1,0 +1,46 @@
+/* A strip of its own over the sky with the portrait. */
+.box .back {
+  display: block;
+  margin: calc(8px - var(--pad)) 0 calc(8px + var(--pad)) -0.75rem;
+}
+
+.back + .who {
+  border-top: 4px solid var(--ink);
+}
+
+textarea {
+  resize: vertical;
+}
+
+.save {
+  align-items: center;
+}
+
+.box .save button.main {
+  width: auto;
+  flex: 1;
+}
+
+.save p {
+  min-width: 4.5rem;
+  margin: 0;
+  font: 400 1.4rem/1.2 var(--pixel-font);
+}
+
+.account {
+  margin: 1.5rem calc(-1 * var(--pad)) 0;
+  padding: 1.25rem var(--pad) 0;
+  border-top: 4px solid var(--ink);
+}
+
+.account > .row {
+  margin: 0;
+}
+
+.account > .row ~ p {
+  margin: 1rem 0 0;
+}
+
+.account > .row ~ p:empty {
+  margin: 0;
+}
