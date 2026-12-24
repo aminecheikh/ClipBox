@@ -1,5 +1,6 @@
 import { starterLook, type Look } from '../../shared/look.ts';
-import { MAX_CHARACTERS, type Profile } from '../../shared/profile.ts';
+import { MAX_CHARACTERS } from '../../shared/limits.ts';
+import type { Profile } from '../../shared/profile.ts';
 import type { Character, CrewMember, Invited, Me, Villa } from '../../shared/schemas.ts';
 import { matchNamesStatement, personStatement, type PersonRow } from '../people/store.ts';
 import { shuffled } from './shuffled.ts';

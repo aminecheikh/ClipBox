@@ -29,7 +29,7 @@ async function send(method: string, path: string, body: object): Promise<Respons
 
 /** Never throws, so every page has to deal with the failure it gets back. */
 export async function callApi<T>(
-  method: 'GET' | 'POST' | 'DELETE',
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   path: string,
   body: object = {},
 ): Promise<Result<T>> {
@@ -47,3 +47,7 @@ export async function callApi<T>(
     ...(hint === undefined ? {} : { hint }),
   };
 }
+
+/** What to show after another try. A failed one does not take away what is there already. */
+export const keepGood = <T>(known: Result<T> | null, next: Result<T> | null): Result<T> | null =>
+  known?.ok && !next?.ok ? known : next;

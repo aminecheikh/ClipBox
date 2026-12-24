@@ -1,13 +1,17 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
+import type { Look } from '../../shared/look.ts';
 import type { Invited, LinkAnswer, Person } from '../../shared/schemas.ts';
 import { callApi, type Result } from '../api.ts';
+import { PageHeading } from '../PageHeading.tsx';
+import { Portrait } from '../people/Portrait.tsx';
 import { FindYourself } from './FindYourself.tsx';
 import { FormEnd } from './FormEnd.tsx';
 import { messageFor } from './messages.ts';
 import { newPasswordProblem, PasswordFields } from './PasswordFields.tsx';
 import { useSignIn } from './useSignIn.ts';
 
-type Props = { token: string; onSignedIn: (person: Person) => void };
+/** `found` is the character they came in as, unless they were signed in already. */
+type Props = { token: string; onSignedIn: (person: Person, found: Look | null) => void };
 
 /** Friends tap their old link again to open the app, so also find out who is signed in here. */
 async function openInvitation(token: string) {
@@ -34,29 +38,62 @@ export function JoinPage({ token, onSignedIn }: Props) {
     };
   }, [token]);
 
-  if (!invitation) return <p>Finding your invitation...</p>;
+  if (!invitation) return <p className="plank notice">Finding your invitation...</p>;
   if (signedIn) {
     return (
       <AlreadyIn
         person={signedIn}
-        onOpen={() => onSignedIn(signedIn)}
+        onOpen={() => onSignedIn(signedIn, null)}
         onSignedOut={() => setSignedIn(null)}
       />
     );
   }
   if (!invitation.ok) return <BadLink error={invitation.error} />;
-  if (confirmed) return <PickPassword token={token} {...confirmed} onSignedIn={onSignedIn} />;
+  if (confirmed) {
+    const enter = (person: Person) => onSignedIn(person, confirmed.look);
+    return <PickPassword token={token} invited={confirmed} onSignedIn={enter} />;
+  }
   const answer = invitation.data;
-  if ('crew' in answer) {
-    return <FindYourself token={token} crew={answer.crew} onFound={setConfirmed} />;
+  return 'crew' in answer ? (
+    <FindYourself token={token} crew={answer.crew} onFound={setConfirmed} />
+  ) : (
+    <IsThatYou invited={answer.invited} onYes={() => setConfirmed(answer.invited)} />
+  );
+}
+
+/** For a character without a look of its own. Nobody could find that one in the crowd. */
+function IsThatYou({ invited, onYes }: { invited: Invited; onYes: () => void }) {
+  const [isSomebodyElse, setIsSomebodyElse] = useState(false);
+  const { name, look } = invited;
+
+  if (isSomebodyElse) {
+    return (
+      <main className="box">
+        <PageHeading>Oh, sorry!</PageHeading>
+        <p role="alert">{messageFor('not-you')}</p>
+        <button type="button" onClick={() => setIsSomebodyElse(false)}>
+          Oh wait, it is me
+        </button>
+      </main>
+    );
   }
   return (
-    <>
-      <h1>Is that you, {answer.invited.name}?</h1>
-      <button type="button" className="main" onClick={() => setConfirmed(answer.invited)}>
-        That's me
-      </button>
-    </>
+    <main className="box">
+      <div className="who">
+        <Portrait look={look} label={name} />
+        <PageHeading>
+          Is that you, <bdi>{name}</bdi>?
+        </PageHeading>
+      </div>
+      <div className="row">
+        <button type="button" className="main" onClick={onYes}>
+          That's me
+        </button>
+        <button type="button" onClick={() => setIsSomebodyElse(true)}>
+          That's not me
+        </button>
+      </div>
+    </main>
   );
 }
 
@@ -73,8 +110,10 @@ function AlreadyIn({ person, onOpen, onSignedOut }: AlreadyInProps) {
   };
 
   return (
-    <>
-      <h1>You're in as {person.name}</h1>
+    <main className="box">
+      <PageHeading>
+        You're in as <bdi>{person.name}</bdi>
+      </PageHeading>
       <p>This link was used before, and this device is already signed in.</p>
       <p role="alert" className="problem">
         {problem}
@@ -86,15 +125,15 @@ function AlreadyIn({ person, onOpen, onSignedOut }: AlreadyInProps) {
       <button type="button" onClick={() => void signOut()}>
         That's not me
       </button>
-    </>
+    </main>
   );
 }
 
 function BadLink({ error }: { error: Parameters<typeof messageFor>[0] }) {
   const isWornOut = error === 'link-expired' || error === 'bad-request';
   return (
-    <>
-      <h1>Hmm</h1>
+    <main className="box">
+      <PageHeading>Hmm</PageHeading>
       <p role="alert">{messageFor(isWornOut ? 'link-expired' : error)}</p>
       {isWornOut ? (
         <a href="/">Already picked a password? Sign in</a>
@@ -103,11 +142,18 @@ function BadLink({ error }: { error: Parameters<typeof messageFor>[0] }) {
           Try again
         </button>
       )}
-    </>
+    </main>
   );
 }
 
-function PickPassword({ token, characterId, name, email, onSignedIn }: Invited & Props) {
+type PickPasswordProps = {
+  token: string;
+  invited: Invited;
+  onSignedIn: (person: Person) => void;
+};
+
+function PickPassword({ token, invited, onSignedIn }: PickPasswordProps) {
+  const { characterId, name, email, look } = invited;
   const [value, setValue] = useState({ password: '', repeated: '' });
   const { isBusy, problem, setProblem, signIn } = useSignIn(onSignedIn);
 
@@ -120,15 +166,22 @@ function PickPassword({ token, characterId, name, email, onSignedIn }: Invited &
   };
 
   return (
-    <form onSubmit={submit} noValidate>
-      <h1>Pick a password</h1>
-      <p>Hello, {name}! You'll sign in with this email and the password you pick.</p>
-      <label>
-        Email
-        <input type="email" autoComplete="username" value={email} readOnly />
-      </label>
-      <PasswordFields value={value} onChange={setValue} />
-      <FormEnd isBusy={isBusy} problem={problem} />
-    </form>
+    <main className="box">
+      <form onSubmit={submit} noValidate>
+        <div className="who">
+          <Portrait look={look} label="" />
+          <PageHeading>There you are!</PageHeading>
+        </div>
+        <p>
+          Hello, <bdi>{name}</bdi>! Pick a password. You'll sign in with it and this email.
+        </p>
+        <label>
+          Email
+          <input type="email" autoComplete="username" value={email} readOnly />
+        </label>
+        <PasswordFields value={value} onChange={setValue} />
+        <FormEnd isBusy={isBusy} problem={problem} />
+      </form>
+    </main>
   );
 }

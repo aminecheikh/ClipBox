@@ -1,8 +1,9 @@
 :root {
-  --sky: #c9eefb;
+  --sky: #a9e6f5;
   --cream: #fff5dc;
   --ink: #2b2145;
   --sun: #ffd04a;
+  --water: #8fe0ee;
   --alarm: #a3162d;
   --pixel-font: 'Jersey 15', 'Trebuchet MS', system-ui, sans-serif;
   color: var(--ink);
@@ -10,6 +11,7 @@
   font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
   font-size: 1.125rem;
   line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
 }
 
 *,
@@ -22,18 +24,16 @@ body {
   margin: 0;
 }
 
-main {
-  width: min(100% - 24px, 28rem);
-  margin: clamp(1rem, 8vh, 6rem) auto;
-  padding: clamp(16px, 6vw, 28px);
-  background: var(--cream);
-  border: 4px solid var(--ink);
-  overflow-wrap: anywhere;
-}
-
-h1 {
+h1,
+h2 {
   margin: 0 0 1rem;
   font: 400 min(2.25rem, 12vw) / 1.1 var(--pixel-font);
+  text-wrap: balance;
+}
+
+/* Pages give their heading the focus. It is no button, so it needs no frame. */
+h1:focus {
+  outline: none;
 }
 
 p {
@@ -47,6 +47,7 @@ label {
 }
 
 input,
+textarea,
 button {
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
@@ -56,7 +57,8 @@ button {
   font: inherit;
 }
 
-input {
+input,
+textarea {
   display: block;
   width: 100%;
   margin-top: 0.25rem;
@@ -70,12 +72,22 @@ input:read-only {
 button {
   background: white;
   font: 400 1.4rem/1.2 var(--pixel-font);
+  overflow-wrap: break-word;
   cursor: pointer;
 }
 
 button.main {
-  width: 100%;
   background: var(--sun);
+}
+
+button.quiet {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+}
+
+button:active {
+  translate: 0 2px;
 }
 
 button:disabled {
@@ -94,11 +106,33 @@ a {
   color: inherit;
 }
 
+/* A cream box for everything with a form in it. */
+.box,
+dialog {
+  width: min(100% - 24px, 28rem);
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.box {
+  margin: clamp(1rem, 8vh, 6rem) auto;
+  padding: clamp(16px, 6vw, 28px);
+}
+
+.box button.main {
+  width: 100%;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-bottom: 1rem;
+}
+
+.row:last-child {
+  margin-bottom: 0;
 }
 
 .hint {
@@ -118,13 +152,121 @@ button.main + .hint {
   margin: 0;
 }
 
-.crew {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 1rem;
+/* Words that stand on the sky or the villa by themselves. */
+.plank {
+  margin: 0;
+  padding: 0.4rem 1rem;
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  font: 400 1.6rem/1.15 var(--pixel-font);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
-.crew button[aria-pressed='true'] {
-  background: var(--sun);
+.notice {
+  position: fixed;
+  z-index: 3;
+  top: 30%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  translate: -50% 0;
+}
+
+.notice p {
+  margin: 0.25rem 0 0.75rem;
+}
+
+/* Only for screen readers. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+dialog {
+  --above: clamp(12px, 8vh, 6rem);
+  max-height: calc(100% - var(--above) - 12px);
+  padding: 0;
+  color: inherit;
+  overflow: auto;
+}
+
+/* On a phone the keyboard comes from below. */
+dialog[open] {
+  margin-top: var(--above);
+}
+
+dialog::backdrop {
+  background: rgb(43 33 69 / 0.4);
+}
+
+.inside {
+  padding: clamp(16px, 5vw, 24px);
+}
+
+.inside > input {
+  margin: 0 0 1rem;
+}
+
+/* Somebody standing in front of the sky, with something to say. */
+.who {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  min-height: 132px;
+  padding: 16px clamp(12px, 5vw, 24px) 0;
+  background: var(--sky);
+  border-bottom: 4px solid var(--ink);
+}
+
+.box .who {
+  margin: calc(-1 * clamp(16px, 6vw, 28px));
+  margin-bottom: 1.25rem;
+}
+
+.who .portrait {
+  flex: none;
+  width: 72px;
+  height: 114px;
+}
+
+.who h1 {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 1.25rem;
+}
+
+.speech {
+  position: relative;
+  margin-bottom: 44px;
+  padding: 0.35rem 0.8rem;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  font: 400 min(1.6rem, 9vw) / 1.15 var(--pixel-font);
+  overflow-wrap: normal;
+}
+
+.speech::before {
+  content: '';
+  position: absolute;
+  bottom: 8px;
+  left: -9px;
+  width: 9px;
+  height: 9px;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-right: 0;
+}
+
+.portrait,
+.logo,
+.scene {
+  display: block;
+  image-rendering: pixelated;
 }

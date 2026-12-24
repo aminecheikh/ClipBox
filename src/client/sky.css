@@ -1,0 +1,58 @@
+.sky {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  background: var(--sky);
+  pointer-events: none;
+}
+
+.sky svg {
+  position: absolute;
+  left: -160px;
+  width: 150px;
+  animation: drift 90s linear infinite;
+}
+
+.sky svg:nth-child(1) {
+  top: 4%;
+  animation-delay: -20s;
+}
+
+.sky svg:nth-child(2) {
+  top: 22%;
+  width: 100px;
+  animation-duration: 130s;
+  animation-delay: -95s;
+}
+
+.sky svg:nth-child(3) {
+  top: 47%;
+  width: 200px;
+  animation-duration: 75s;
+  animation-delay: -58s;
+}
+
+.sky svg:nth-child(4) {
+  top: 68%;
+  width: 100px;
+  animation-duration: 110s;
+  animation-delay: -30s;
+}
+
+.sky svg:nth-child(5) {
+  top: 84%;
+  animation-delay: -72s;
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(calc(100vw + 380px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky svg {
+    animation-play-state: paused;
+  }
+}

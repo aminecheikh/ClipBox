@@ -43,7 +43,6 @@ export function PasswordFields({ value, onChange }: Props) {
           autoComplete="new-password"
           autoCapitalize="none"
           spellCheck={false}
-          autoFocus
           aria-describedby="password-hint"
           value={value.password}
           onChange={(event) => change({ ...value, password: event.target.value })}

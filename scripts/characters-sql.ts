@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { lookSchema } from '../src/shared/look.ts';
-import { MAX_CHARACTERS, profileInput } from '../src/shared/profile.ts';
+import { MAX_CHARACTERS } from '../src/shared/limits.ts';
+import { profileInput } from '../src/shared/profile.ts';
 import { characterId } from '../src/shared/schemas.ts';
 import { sqlText } from './text-sql.ts';
 
