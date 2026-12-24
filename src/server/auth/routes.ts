@@ -1,17 +1,24 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import { linkInput, signInInput, useLinkInput, type Person } from '../../shared/schemas.ts';
+import {
+  changePasswordInput,
+  linkInput,
+  signInInput,
+  useLinkInput,
+  type Person,
+} from '../../shared/schemas.ts';
 import { readMe } from '../characters/store.ts';
 import { findPersonByEmail, findPersonById, type PersonRow } from '../people/store.ts';
 import { fail, readBody } from '../request-guard.ts';
 import { clearAttemptsStatement, reserveAttempt } from './attempts.store.ts';
 import { findLink, redeemLink } from './links.store.ts';
+import { replacePassword } from './password.store.ts';
 import { sameHash } from './same-hash.ts';
 import { emailHash, hashKey, newSalt } from './secrets.ts';
 import { endSession, readSession, startSession } from './sessions.store.ts';
 import { limitSignIns } from './sign-in-limit.ts';
 
-export type SignedInApp = { Bindings: Env; Variables: { personId: string } };
+export type SignedInApp = { Bindings: Env; Variables: { personId: string; tokenHash: string } };
 type App = { Bindings: Env };
 
 const COOKIE = 'session';
@@ -44,8 +51,33 @@ export const requireSession: MiddlewareHandler<SignedInApp> = async (c, next) =>
   const session = await currentSession(c);
   if (!session) return fail(c, 401, 'signed-out');
   c.set('personId', session.personId);
+  c.set('tokenHash', session.tokenHash);
   return next();
 };
+
+/** The old password is needed, so a stolen session cannot lock its owner out. */
+async function changePassword(c: Context<SignedInApp>) {
+  const input = await readBody(c, changePasswordInput);
+  if (!input) return fail(c, 400, 'bad-request');
+  const db = c.env.DB;
+  const person = await findPersonById(db, c.var.personId);
+  if (!person) return fail(c, 401, 'signed-out');
+  const attempt = await reserveAttempt(db, person.email, Date.now());
+  if (!attempt.allowed) return fail(c, 429, 'wait', { waitSeconds: attempt.waitSeconds });
+  const oldHash = await hashKey(input.key, person.salt ?? NOBODY.salt);
+  if (!sameHash(oldHash, person.keyHash ?? NOBODY.keyHash)) return fail(c, 401, 'wrong-sign-in');
+  const salt = newSalt();
+  const isReplaced = await replacePassword(db, {
+    personId: person.id,
+    sessionTokenHash: c.var.tokenHash,
+    oldHash,
+    salt,
+    keyHash: await hashKey(input.newKey, salt),
+  });
+  if (!isReplaced) return fail(c, 401, 'wrong-sign-in');
+  await clearAttemptsStatement(db, await emailHash(person.email)).run();
+  return c.body(null, 204);
+}
 
 export const authRoutes = new Hono<App>()
   .post('/links/look', async (c) => {
@@ -70,6 +102,7 @@ export const authRoutes = new Hono<App>()
     const isRedeemed = await redeemLink(db, { token: input.token, person, salt, keyHash, now });
     return isRedeemed ? signInAs(c, person, keyHash) : fail(c, 410, 'link-expired');
   })
+  .post('/me/password', requireSession, limitSignIns, changePassword)
   .post('/session', limitSignIns, async (c) => {
     const input = await readBody(c, signInInput);
     if (!input) return fail(c, 400, 'bad-request');

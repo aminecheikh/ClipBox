@@ -11,6 +11,7 @@ const email = z.string().transform(normalizeEmail).pipe(z.email().max(MAX_EMAIL_
 export const linkInput = z.strictObject({ token });
 export const useLinkInput = z.strictObject({ token, key });
 export const signInInput = z.strictObject({ email, key });
+export const changePasswordInput = z.strictObject({ key, newKey: key });
 
 export type Person = { name: string; role: 'owner' | 'friend' };
 
