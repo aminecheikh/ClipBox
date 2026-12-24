@@ -11,6 +11,7 @@
     "src/shared",
     "src/server/auth/secrets.ts",
     "src/client/**/*.ts",
+    "src/scenes/**/*.ts",
     "tests/e2e"
   ]
 }
