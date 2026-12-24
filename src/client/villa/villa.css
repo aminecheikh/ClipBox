@@ -69,7 +69,7 @@
   padding: 4px 10px;
   background: var(--cream);
   border: 3px solid var(--ink);
-  font: 400 1.3rem/1.2 var(--pixel-font);
+  font: 400 min(1.3rem, 8vw) / 1.2 var(--pixel-font);
   overflow-wrap: anywhere;
   pointer-events: none;
 }
@@ -103,7 +103,7 @@
 }
 
 .bubble.shouted {
-  font-size: 1.7rem;
+  font-size: min(1.7rem, 10vw);
 }
 
 .bubble.angry {
@@ -157,8 +157,9 @@
 
 .controls button {
   padding: 6px 12px;
+  min-height: min(2.75rem, 14vw);
   background: var(--cream);
-  font-size: 1.2rem;
+  font-size: min(1.2rem, 9vw);
   pointer-events: auto;
 }
 
@@ -181,7 +182,9 @@
 }
 
 .villa nav button {
-  min-height: 3rem;
+  min-height: min(3rem, 16vw);
+  /* Larger text would cover the villa on a small phone. */
+  font-size: min(1.4rem, 10vw);
   padding: 6px 14px;
   border-width: 4px;
   background: var(--cream);
@@ -222,25 +225,12 @@
 
   .controls button,
   .villa nav button {
-    min-height: 2.5rem;
+    min-height: max(40px, 11vh);
     margin: 0;
     padding: 3px 12px;
     border-width: 3px;
-    font-size: 1.2rem;
+    font-size: min(1.2rem, 8vh);
   }
-}
-
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 1rem;
-}
-
-.title h2 {
-  margin: 0;
 }
 
 .list ul {

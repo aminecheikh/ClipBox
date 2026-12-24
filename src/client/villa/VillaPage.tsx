@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Place } from '../../scenes/villa/routine.ts';
 import type { Look } from '../../shared/look.ts';
 import type { Villa } from '../../shared/schemas.ts';
-import type { Result } from '../api.ts';
+import type { Failure, Result } from '../api.ts';
 import { messageFor } from '../auth/messages.ts';
 import { PageHeading } from '../PageHeading.tsx';
 import { goTo } from '../route.ts';
@@ -18,6 +18,8 @@ type Props = {
   /** Who they tapped on the way in, if they played the game. */
   tapped: Look | null;
   onGreeted: () => void;
+  /** Owners also get the page with everybody's accounts. */
+  isOwner: boolean;
 };
 
 const NOBODY: Villa = {
@@ -46,7 +48,7 @@ function useCast(result: Result<Villa> | null, tapped: Look | null) {
   return { villa, myId, greeting, guests, scene, isStill };
 }
 
-export default function VillaPage({ tapped, onGreeted }: Props) {
+export default function VillaPage({ tapped, onGreeted, isOwner }: Props) {
   const { result, reload } = useLoad<Villa>('/villa');
   const { villa, myId, scene, ...cast } = useCast(result, tapped);
   const places = useRef<readonly Place[]>([]);
@@ -67,18 +69,16 @@ export default function VillaPage({ tapped, onGreeted }: Props) {
       ) : (
         <p className="plank notice">Opening the gate...</p>
       )}
-      {result && !result.ok && (
-        <div className="plank notice">
-          <p role="alert">{messageFor(result.error)}</p>
-          <button type="button" className="main" onClick={reload}>
-            Try again
-          </button>
-        </div>
-      )}
+      {result && !result.ok && <NobodyCame error={result.error} onTryAgain={reload} />}
       <nav aria-label="Villa">
         <button type="button" onClick={() => setIsListOpen(true)}>
           Who's here
         </button>
+        {isOwner && (
+          <button type="button" onClick={() => goTo('friends')}>
+            Friends
+          </button>
+        )}
         <button type="button" className="main" onClick={() => goTo('me')}>
           My character
         </button>
@@ -92,5 +92,18 @@ export default function VillaPage({ tapped, onGreeted }: Props) {
         />
       )}
     </main>
+  );
+}
+
+type NobodyCameProps = { error: Failure['error']; onTryAgain: () => void };
+
+function NobodyCame({ error, onTryAgain }: NobodyCameProps) {
+  return (
+    <div className="plank notice">
+      <p role="alert">{messageFor(error)}</p>
+      <button type="button" className="main" onClick={onTryAgain}>
+        Try again
+      </button>
+    </div>
   );
 }

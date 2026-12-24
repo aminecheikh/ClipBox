@@ -16,6 +16,12 @@ export function newPasswordProblem({ password, repeated }: NewPassword): string 
   return password === repeated ? null : 'The two passwords are different.';
 }
 
+const NEW_PASSWORD = {
+  autoComplete: 'new-password',
+  autoCapitalize: 'none',
+  spellCheck: false,
+} as const;
+
 type Props = {
   label?: string;
   value: NewPassword;
@@ -25,7 +31,7 @@ type Props = {
 export function PasswordFields({ label = 'Password', value, onChange }: Props) {
   const [isVisible, setIsVisible] = useState(false);
   const [isSuggested, setIsSuggested] = useState(false);
-  const type = isVisible ? 'text' : 'password';
+  const field = { ...NEW_PASSWORD, type: isVisible ? 'text' : 'password' };
 
   const change = (next: NewPassword) => {
     setIsSuggested(false);
@@ -43,10 +49,7 @@ export function PasswordFields({ label = 'Password', value, onChange }: Props) {
       <label>
         {label}
         <input
-          type={type}
-          autoComplete="new-password"
-          autoCapitalize="none"
-          spellCheck={false}
+          {...field}
           aria-describedby="password-hint"
           value={value.password}
           onChange={(event) => change({ ...value, password: event.target.value })}
@@ -60,10 +63,7 @@ export function PasswordFields({ label = 'Password', value, onChange }: Props) {
       <label>
         Same password again
         <input
-          type={type}
-          autoComplete="new-password"
-          autoCapitalize="none"
-          spellCheck={false}
+          {...field}
           value={value.repeated}
           onChange={(event) => change({ ...value, repeated: event.target.value })}
         />

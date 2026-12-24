@@ -9,9 +9,11 @@ import { SessionContext, type Session } from './session.ts';
 
 /** Visitors never load these. */
 const VillaPage = lazy(() => import('./villa/VillaPage.tsx'));
+const FriendsPage = lazy(() => import('./people/FriendsPage.tsx'));
 const MyCharacterPage = lazy(() => import('./people/MyCharacterPage.tsx'));
 
 type Props = {
+  person: Person;
   route: Route;
   tapped: Look | null;
   onGreeted: () => void;
@@ -48,17 +50,21 @@ function useVisits(onSignedInAgain: (person: Person) => void) {
 }
 
 /** Every page behind the sign-in. If the session ends, the page stays and the form comes over it. */
-export function SignedIn({ route, tapped, onGreeted, onSignedInAgain, onSignedOut }: Props) {
+export function SignedIn(props: Props) {
+  const { person, route, tapped, onGreeted, onSignedInAgain, onSignedOut } = props;
+  const isOwner = person.role === 'owner';
   const { session, isSignedOut, pageOwner, comeBack, stayOut } = useVisits(onSignedInAgain);
+
+  const page = () => {
+    if (route === 'me') return <MyCharacterPage onSignedOut={onSignedOut} />;
+    if (route === 'friends' && isOwner) return <FriendsPage />;
+    return <VillaPage {...{ tapped, onGreeted, isOwner }} />;
+  };
 
   return (
     <SessionContext value={session}>
       <Suspense key={pageOwner} fallback={<p className="plank notice">Opening the gate...</p>}>
-        {route === 'me' ? (
-          <MyCharacterPage onSignedOut={onSignedOut} />
-        ) : (
-          <VillaPage tapped={tapped} onGreeted={onGreeted} />
-        )}
+        {page()}
       </Suspense>
       {isSignedOut && (
         <Dialog label="Sign in again" onClose={stayOut}>

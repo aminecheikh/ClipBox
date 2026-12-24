@@ -25,6 +25,10 @@ export function messageFor(error: Failure['error'], details: Details = {}): stri
       return 'The villa is full. Nobody else fits in for now.';
     case 'has-account':
       return 'This character already has an account.';
+    case 'not-found':
+      return "That character isn't here any more.";
+    case 'forbidden':
+      return 'Only the owner of the villa can do that.';
     case 'bad-request':
       return "That email doesn't look right. Check it and try again.";
     case 'offline':

@@ -6,11 +6,12 @@ import { profileProblem, toProfile, toText } from './profile-text.ts';
 
 type Props = {
   person: Profile;
+  linesLabel?: string;
   onSave: (profile: Profile) => Promise<Result<unknown>>;
 };
 
 /** What was typed stays until it is saved, whatever happens. */
-function useDraft({ person, onSave }: Props) {
+function useDraft({ person, onSave }: Pick<Props, 'person' | 'onSave'>) {
   const [draft, setDraft] = useState(() => toText(person));
   const [isBusy, setIsBusy] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
@@ -38,8 +39,8 @@ function useDraft({ person, onSave }: Props) {
 }
 
 /** Name and lines. */
-export function CharacterForm(props: Props) {
-  const { draft, change, isBusy, isSaved, problem, submit } = useDraft(props);
+export function CharacterForm({ linesLabel = 'My lines, one on each line', ...rest }: Props) {
+  const { draft, change, isBusy, isSaved, problem, submit } = useDraft(rest);
   const hint = useId();
 
   return (
@@ -47,6 +48,7 @@ export function CharacterForm(props: Props) {
       <label>
         Name or nickname
         <input
+          data-first
           dir="auto"
           autoComplete="off"
           value={draft.name}
@@ -54,7 +56,7 @@ export function CharacterForm(props: Props) {
         />
       </label>
       <label>
-        My lines, one on each line
+        {linesLabel}
         <textarea
           dir="auto"
           rows={4}

@@ -158,6 +158,20 @@ button.main + .hint {
   margin: 0;
 }
 
+/* A heading with a button beside it. */
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 1rem;
+}
+
+.title h2 {
+  margin: 0;
+}
+
 /* Words that stand on the sky or the villa by themselves. */
 .plank {
   margin: 0;

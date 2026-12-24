@@ -36,8 +36,12 @@ keeps names, lines and accounts, because people change those on the website.
 `npm run release` builds the app, backs up the online database, updates it and
 publishes the Worker. It stops at the first problem. Run `npx wrangler login` once before.
 
-`npm run invite -- --remote` creates a person online and prints their link. Run it
-in your own terminal window, because it handles a real email and a working link.
+Friends get their links on the Friends page, which only the owner sees. It also makes
+new links, corrects names and lines, and removes accounts.
+
+`npm run invite -- --remote` creates a person online and prints their link, for example
+the owner at the start. Run it in your own terminal window, because it handles a real
+email and a working link.
 
 `npm run characters -- "../clipbox data/characters.json" --remote` loads the real
 characters. That file is private, so it stays outside the repo.

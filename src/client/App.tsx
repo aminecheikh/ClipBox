@@ -53,6 +53,7 @@ export function App() {
     if (!person) return <SignInPage onSignedIn={show} />;
     return (
       <SignedIn
+        person={person}
         route={route}
         tapped={tapped}
         onGreeted={() => setTapped(null)}

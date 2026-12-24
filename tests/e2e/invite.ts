@@ -14,15 +14,25 @@ const TAKEN = '.taken.json';
 
 type Kind = keyof typeof INVITES;
 export type Invited = { email: string; name: string; link: string; look: Look | null };
-type Guest = { name?: string; role?: Person['role']; kind?: Kind };
+type Guest = {
+  name?: string;
+  role?: Person['role'];
+  kind?: Kind;
+  /** Their link was made two days ago. */
+  isLate?: boolean;
+};
+
+const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
 
 const freeEnding = (kind: Kind) => `.${kind}.free.json`;
 
 /** Somebody with an account and a link, and the statements that make them. */
-export async function newInvite({ name = 'Maya', role = 'friend', kind = 'starter' }: Guest) {
+export async function newInvite(guest: Guest) {
+  const { name = 'Maya', role = 'friend', kind = 'starter', isLate = false } = guest;
+  const now = Date.now() - (isLate ? TWO_DAYS_MS : 0);
   const id = randomUUID();
   const email = `guest-${id}@example.test`;
-  const { token, statements } = await buildInvite({ email, name, role, now: Date.now() });
+  const { token, statements } = await buildInvite({ email, name, role, now });
   const look = kind === 'own' ? { ...starterLook(id), hair: `#${id.slice(0, 6)}` } : null;
   const invited: Invited = { email, name, link: `/join#${token}`, look };
   const dress = `UPDATE characters SET look = '${JSON.stringify(look)}'

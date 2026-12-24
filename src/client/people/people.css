@@ -1,6 +1,7 @@
 /* A strip of its own over the sky with the portrait. */
 .box .back {
   display: block;
+  text-align: start;
   margin: calc(8px - var(--pad)) 0 calc(8px + var(--pad)) -0.75rem;
 }
 
@@ -43,4 +44,62 @@ textarea {
 
 .account > .row ~ p:empty {
   margin: 0;
+}
+
+.note {
+  margin: 1rem 0 0;
+  font: 400 1.4rem/1.2 var(--pixel-font);
+}
+
+.note:empty {
+  margin: 0;
+}
+
+.friends .back {
+  margin-bottom: 0;
+}
+
+.friends ul {
+  margin: 1.5rem calc(-1 * var(--pad)) calc(-1 * var(--pad));
+  padding: 0;
+  list-style: none;
+}
+
+.friends li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 1rem var(--pad);
+  border-top: 4px solid var(--ink);
+}
+
+.friends .portrait {
+  width: 48px;
+  height: 76px;
+}
+
+.friends .about > * {
+  margin: 0;
+}
+
+.friends .about h2 {
+  font-size: 1.6rem;
+}
+
+.friends .about h2:focus {
+  outline: none;
+}
+
+.friends li > .row,
+.friends li > .problem {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.friends li > .row button {
+  width: auto;
+}
+
+.friends li > .problem:empty {
+  display: none;
 }
