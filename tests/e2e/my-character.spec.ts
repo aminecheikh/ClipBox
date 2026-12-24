@@ -211,3 +211,40 @@ test('test_changePassword_when_the_new_one_is_short_says_so', async ({ page }) =
     'Make it at least 12 characters.',
   );
 });
+
+test('test_myCharacter_when_typing_during_a_save_keeps_the_new_text', async ({ page }) => {
+  await openMyCharacter(page);
+  let answer = () => {};
+  const isAnswered = new Promise<void>((resolve) => (answer = resolve));
+  await page.route('**/api/me', async (route) => {
+    const response = await route.fetch();
+    await isAnswered;
+    await route.fulfill({ response });
+  });
+  await linesField(page).fill('first');
+  await save(page);
+  await expect(button(page, 'Save')).toBeDisabled();
+  await linesField(page).fill('first and a second thought');
+  answer();
+  await expect(button(page, 'Save')).toBeEnabled();
+  await expect(linesField(page)).toHaveValue('first and a second thought');
+  await expect(page.getByRole('status')).toHaveText('');
+  await save(page);
+  await expect(page.getByRole('status')).toHaveText('Saved!');
+  await page.reload();
+  await expect(linesField(page)).toHaveValue('first and a second thought');
+});
+
+test('test_myCharacter_when_somebody_else_joins_in_another_tab_keeps_both', async ({ page }) => {
+  await openMyCharacter(page);
+  const otherTab = await page.context().newPage();
+  await openMyCharacter(otherTab);
+  await saveAs(otherTab, 'Noor', 'who took my towel');
+  await linesField(page).fill('written by Maya');
+  await save(page);
+  await expect(problem(page)).toContainText('This page is about another character now.');
+  await expect(linesField(page)).toHaveValue('written by Maya');
+  await otherTab.reload();
+  await expect(nameField(otherTab)).toHaveValue('Noor');
+  await expect(linesField(otherTab)).toHaveValue('who took my towel');
+});

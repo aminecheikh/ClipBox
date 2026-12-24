@@ -4,6 +4,9 @@ import { call, join, whoAmI } from './api.ts';
 import { MAYA, rows } from './helpers.ts';
 
 const NOOR = 'noor@example.test';
+const OTHER_ID = '9b7e1d04-2f5a-4c38-8d61-0a4c3e8b7f12';
+const idOf = async (cookie: string | null) =>
+  ((await call('GET', '/me', { cookie })).data as { id: string }).id;
 const everything = async () => [
   await rows('SELECT * FROM characters'),
   await rows('SELECT * FROM people'),
@@ -28,7 +31,7 @@ test('test_saveMe_when_valid_changes_only_me', async () => {
   const noor = await join(NOOR);
   const saved = await call('PATCH', '/me', {
     cookie: maya.cookie,
-    body: { name: 'Captain', lines: ['ahoy'] },
+    body: { id: await idOf(maya.cookie), name: 'Captain', lines: ['ahoy'] },
   });
   expect([saved.status, saved.data]).toMatchObject([
     200,
@@ -47,11 +50,15 @@ test.each([
   [{ name: 'Captain', lines: [], look: starterLook('a') }],
   [{ name: 'Captain', lines: [], id: 'c1' }],
   [{ name: 'Captain' }],
+  [{ name: 'Captain', lines: [], id: undefined }],
   [{ name: 'x'.repeat(25), lines: [] }],
 ])('test_saveMe_when_given_%j_refuses_and_changes_nothing', async (body) => {
   const { cookie } = await join(MAYA);
   const before = await everything();
-  const { status, data } = await call('PATCH', '/me', { cookie, body });
+  const { status, data } = await call('PATCH', '/me', {
+    cookie,
+    body: { id: await idOf(cookie), ...body },
+  });
   expect([status, data]).toEqual([400, { error: 'bad-request' }]);
   expect(await everything()).toEqual(before);
 });
@@ -59,7 +66,8 @@ test.each([
 test('test_saveMe_when_signed_out_changes_nothing', async () => {
   await join(MAYA);
   const before = await everything();
-  const { status, data } = await call('PATCH', '/me', { body: { name: 'Captain', lines: [] } });
+  const body = { id: OTHER_ID, name: 'Captain', lines: [] };
+  const { status, data } = await call('PATCH', '/me', { body });
   expect([status, data]).toEqual([401, { error: 'signed-out' }]);
   expect(await everything()).toEqual(before);
 });
@@ -67,5 +75,18 @@ test('test_saveMe_when_signed_out_changes_nothing', async () => {
 test('test_saveMe_when_text_has_quotes_stores_it_as_typed', async () => {
   const { cookie } = await join(MAYA);
   const profile = { name: `سلام'); --`, lines: [`"'; ?1 \\ 🦆`] };
-  expect((await call('PATCH', '/me', { cookie, body: profile })).data).toMatchObject(profile);
+  const body = { id: await idOf(cookie), ...profile };
+  expect((await call('PATCH', '/me', { cookie, body })).data).toMatchObject(profile);
+});
+
+test('test_saveMe_when_the_page_shows_another_character_changes_nothing', async () => {
+  const maya = await join(MAYA);
+  const noor = await join(NOOR);
+  const before = await everything();
+  const { status, data } = await call('PATCH', '/me', {
+    cookie: noor.cookie,
+    body: { id: await idOf(maya.cookie), name: 'Captain', lines: ['ahoy'] },
+  });
+  expect([status, data]).toEqual([409, { error: 'other-character' }]);
+  expect(await everything()).toEqual(before);
 });

@@ -103,3 +103,9 @@ textarea {
 .friends li > .problem:empty {
   display: none;
 }
+
+.lines {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

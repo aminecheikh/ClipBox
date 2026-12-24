@@ -1,27 +1,38 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import type { Friend } from '../../shared/schemas.ts';
+import { useState, type SubmitEvent } from 'react';
+import type { Friend, GivenAccount, KnownFriend } from '../../shared/schemas.ts';
 import { useSession } from '../session.ts';
-import { NewLink } from './NewLink.tsx';
+import { Confirm } from './Confirm.tsx';
+import type { Task } from './FriendWindow.tsx';
 import { useSend } from './useSend.ts';
 
-type Given = { token: string | null };
-type Props = { friend: Friend; onDone: () => void; onClose: () => void };
+type Props = { friend: Friend; onNext: (task: Task) => void; onClose: () => void };
 
-/** Gives a character to an email. Somebody new gets a link, and an account that exists moves here. */
-export function InviteForm({ friend, onDone, onClose }: Props) {
+/** Gives a character to an email. Somebody new gets a link, and an account that exists may move. */
+export function InviteForm({ friend, onNext, onClose }: Props) {
   const { id, name } = friend;
   const { call } = useSession();
   const { isBusy, problem, send } = useSend();
   const [email, setEmail] = useState('');
-  const [given, setGiven] = useState<Given | null>(null);
+  const [known, setKnown] = useState<KnownFriend | null>(null);
 
+  const give = (from?: string) =>
+    call<GivenAccount>('POST', `/friends/${id}/account`, { email, from });
+  const goOn = (given: GivenAccount) => {
+    if ('known' in given) return setKnown(given.known);
+    onNext(given.token ? { kind: 'link', token: given.token } : { kind: 'moved' });
+  };
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    void send(() => call<Given>('POST', `/friends/${id}/account`, { email }), setGiven);
+    void send(give, goOn);
   };
 
-  if (given?.token) return <NewLink name={name} token={given.token} onClose={onDone} />;
-  if (given) return <Moved name={name} onDone={onDone} />;
+  if (known) {
+    return (
+      <Confirm action="Move" request={() => give(known.id)} onDone={goOn} onClose={onClose}>
+        <MoveQuestion {...{ email, name, known }} />
+      </Confirm>
+    );
+  }
   return (
     <form onSubmit={submit} noValidate>
       <h2>
@@ -53,18 +64,36 @@ export function InviteForm({ friend, onDone, onClose }: Props) {
   );
 }
 
-function Moved({ name, onDone }: { name: string; onDone: () => void }) {
-  const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => button.current?.focus(), []);
+type QuestionProps = { email: string; name: string; known: KnownFriend };
+
+/** Says what a move costs, because a character without a look of its own is deleted by it. */
+function MoveQuestion({ email, name, known }: QuestionProps) {
+  const { name: oldName, lines, hasOwnLook } = known;
   return (
     <>
-      <h2>That was easy</h2>
-      <p role="status">
-        Done. <bdi>{name}</bdi> is their character now.
+      <h2>
+        Move them to <bdi>{name}</bdi>?
+      </h2>
+      <p>
+        <bdi>{email}</bdi> is <bdi>{oldName}</bdi> now.{' '}
+        {hasOwnLook ? (
+          <>
+            After the move, <bdi>{oldName}</bdi> waits in the villa for somebody new.
+          </>
+        ) : (
+          <>
+            After the move, <bdi>{oldName}</bdi> is gone for good.
+          </>
+        )}
       </p>
-      <button ref={button} type="button" className="main" onClick={onDone}>
-        Done
-      </button>
+      {!hasOwnLook && lines.length > 0 && (
+        <>
+          <p>These lines go too, so copy them if they should stay:</p>
+          <p className="lines" dir="auto">
+            {lines.join('\n')}
+          </p>
+        </>
+      )}
     </>
   );
 }

@@ -11,7 +11,7 @@ import './people.css';
 import { Portrait } from './Portrait.tsx';
 
 export default function MyCharacterPage({ onSignedOut }: { onSignedOut: () => void }) {
-  const { call, belongsTo } = useSession();
+  const { belongsTo } = useSession();
   const { result, reload } = useLoad<Me>('/me');
   const me = result?.ok ? result.data : null;
   const email = me?.email;
@@ -39,11 +39,20 @@ export default function MyCharacterPage({ onSignedOut }: { onSignedOut: () => vo
       )}
       {me && (
         <>
-          <CharacterForm person={me} onSave={(profile) => call('PATCH', '/me', profile)} />
+          <ProfileForm me={me} />
           <Account email={me.email} onSignedOut={onSignedOut} />
         </>
       )}
     </main>
+  );
+}
+
+/** Always saves to the character it was opened for, even if this account has another one by now. */
+function ProfileForm({ me }: { me: Me }) {
+  const { call } = useSession();
+  const [id] = useState(me.id);
+  return (
+    <CharacterForm person={me} onSave={(profile) => call('PATCH', '/me', { id, ...profile })} />
   );
 }
 

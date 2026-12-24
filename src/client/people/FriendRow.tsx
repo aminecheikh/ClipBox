@@ -35,6 +35,12 @@ export function FriendRow({ friend, onChanged, onDeleted }: Props) {
     if (task?.kind !== 'edit') setChanges((count) => count + 1);
     onChanged();
   };
+  /** Loads the list again, because an answer that got lost may have changed something. */
+  const close = () => {
+    setTask(null);
+    onChanged();
+  };
+  const isOver = task?.kind === 'link' || task?.kind === 'moved';
   const renew = () =>
     send(
       () => call<{ token: string }>('POST', `/friends/${id}/link`),
@@ -56,9 +62,9 @@ export function FriendRow({ friend, onChanged, onDeleted }: Props) {
         {problem}
       </p>
       {task && (
-        <Dialog label={name} onClose={task.kind === 'link' ? finish : () => setTask(null)}>
+        <Dialog label={name} onClose={isOver ? finish : close}>
           <div className="inside">
-            <FriendWindow {...{ friend, task }} onDone={finish} onClose={() => setTask(null)} />
+            <FriendWindow {...{ friend, task }} onNext={setTask} onDone={finish} onClose={close} />
           </div>
         </Dialog>
       )}
@@ -70,7 +76,7 @@ type TasksProps = { friend: Friend; onPick: (task: Task) => void; onRenew: () =>
 
 function Tasks({ friend: { name, account }, onPick, onRenew }: TasksProps) {
   const isOwner = account?.role === 'owner';
-  const pick = (kind: Exclude<Task['kind'], 'link'>) => () => onPick({ kind });
+  const pick = (kind: Exclude<Task['kind'], 'link' | 'moved'>) => () => onPick({ kind });
   return (
     <div className="row">
       {!account && (

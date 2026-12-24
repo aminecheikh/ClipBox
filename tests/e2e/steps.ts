@@ -54,9 +54,16 @@ export async function signOut(page: Page) {
 
 export const skipTheGame = (page: Page) => button(page, 'Skip the game').click();
 
+/** The answer has no habits, because visitors may not know them. */
+function withoutHabit(look: Look): Look {
+  const visible = { ...look };
+  delete visible.habit;
+  return visible;
+}
+
 /** The order is random, so this finds a look by the answer the page got. */
 const numberOf = (looks: Look[], look: Look | null) =>
-  looks.findIndex((other) => isDeepStrictEqual(other, look)) + 1;
+  looks.findIndex((other) => look !== null && isDeepStrictEqual(other, withoutHabit(look))) + 1;
 
 /** Opens the front door and says which button belongs to a look. */
 export async function openFrontDoor(page: Page, look: Look | null = null): Promise<number> {

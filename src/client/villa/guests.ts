@@ -4,7 +4,9 @@ import type { Character } from '../../shared/schemas.ts';
 
 export type Greeting = { key: string; line: string };
 
-const isSameLook = (a: Look, b: Look) => JSON.stringify(a) === JSON.stringify(b);
+/** Visitors never learn somebody's habit, so it does not count. */
+const visible = (look: Look) => JSON.stringify({ ...look, habit: undefined });
+const isSameLook = (a: Look, b: Look) => visible(a) === visible(b);
 
 /** The villa has a spot for 20. Should there ever be more, these ones always get in. */
 export function pickGuests(characters: readonly Character[], alwaysIn: string[]): Character[] {

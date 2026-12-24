@@ -1,4 +1,4 @@
-import { useId, useState, type SubmitEvent } from 'react';
+import { useId, useRef, useState, type SubmitEvent } from 'react';
 import type { Profile } from '../../shared/profile.ts';
 import type { Result } from '../api.ts';
 import { messageFor } from '../auth/messages.ts';
@@ -8,17 +8,25 @@ type Props = {
   person: Profile;
   linesLabel?: string;
   onSave: (profile: Profile) => Promise<Result<unknown>>;
+  /** Everything on the page is saved. Not called if somebody typed on in the meantime. */
+  onSaved?: () => void;
 };
 
 /** What was typed stays until it is saved, whatever happens. */
-function useDraft({ person, onSave }: Pick<Props, 'person' | 'onSave'>) {
+function useDraft({ person, onSave, onSaved }: Omit<Props, 'linesLabel'>) {
   const [draft, setDraft] = useState(() => toText(person));
+  /** What is on the page at this moment, also while a save is on its way. */
+  const latest = useRef(draft);
   const [isBusy, setIsBusy] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
+  const show = (next: typeof draft) => {
+    latest.current = next;
+    setDraft(next);
+  };
   const change = (next: Partial<typeof draft>) => {
-    setDraft({ ...draft, ...next });
+    show({ ...latest.current, ...next });
     setIsSaved(false);
   };
   const submit = async (event: SubmitEvent) => {
@@ -30,9 +38,11 @@ function useDraft({ person, onSave }: Pick<Props, 'person' | 'onSave'>) {
     setIsBusy(true);
     const result = await onSave(profile);
     setIsBusy(false);
-    setIsSaved(result.ok);
-    if (result.ok) setDraft(toText(profile));
-    else setProblem(messageFor(result.error));
+    if (!result.ok) return setProblem(messageFor(result.error));
+    if (latest.current !== draft) return;
+    show(toText(profile));
+    setIsSaved(true);
+    onSaved?.();
   };
 
   return { draft, change, isBusy, isSaved, problem, submit };

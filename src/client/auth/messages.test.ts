@@ -24,6 +24,11 @@ test.each([
     undefined,
     "That's not who this link is for. If you can't find yourself, ask for your own link.",
   ],
+  [
+    'other-character',
+    undefined,
+    'This page is about another character now. Copy your text if you want to keep it, then go back to the villa and open My character again.',
+  ],
   ['forbidden', undefined, 'Only the owner of the villa can do that.'],
   ['not-found', undefined, "That character isn't here any more."],
 ] as const)('test_messageFor_when_%s_%s_says_so', (error, waitSeconds, message) => {

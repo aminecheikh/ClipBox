@@ -39,3 +39,8 @@ test('test_greetingFor_when_game_was_skipped_or_character_is_gone_says_nothing',
   expect(greetingFor(null, crowd(5), '3')).toBeNull();
   expect(greetingFor(character('9').look, crowd(5), '3')).toBeNull();
 });
+
+test('test_greetingFor_when_i_have_a_habit_visitors_cannot_see_still_finds_me', () => {
+  const me: Character = { ...character('3'), look: { ...character('3').look, habit: 'climber' } };
+  expect(greetingFor(character('3').look, [character('1'), me], '3')?.line).toBe('I made it!');
+});

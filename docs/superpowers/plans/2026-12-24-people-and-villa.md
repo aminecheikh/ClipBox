@@ -260,7 +260,7 @@ Also: without a session 401 `signed-out`; an unused link made earlier stops work
 | `POST /api/friends` with `{ name }` | Adds a character with a starter look | 201 `{ id }`, 409 `full` for the 21st |
 | `PATCH /api/friends/:id` with `profileInput` | Corrects name and lines | 200 |
 | `DELETE /api/friends/:id` | Deletes a character without an account | 204, 409 `has-account` |
-| `POST /api/friends/:id/account` with `{ email }` | New email: makes an account and a link. Known email: that account moves to this character | 201 `{ token }`, 200 `{ token: null }`, 409 `has-account` |
+| `POST /api/friends/:id/account` with `{ email, from? }` | New email: makes an account and a link. Known email: asks first, by saying which character it has now and whether that one would be deleted. With that character's id in `from`, the account moves | 201 `{ token }`, 200 `{ known }`, 200 `{ token: null }`, 409 `has-account` |
 | `POST /api/friends/:id/link` | Makes a new link, ends older ones and a running wait | 201 `{ token }` |
 | `DELETE /api/friends/:id/account` | Removes the account, its sessions and links. The character stays | 204 |
 

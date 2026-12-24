@@ -1,4 +1,4 @@
-import type { Friend } from '../../shared/schemas.ts';
+import type { Friend, GivenAccount, KnownFriend } from '../../shared/schemas.ts';
 import { makeLinkStatements, openLinksStatement } from '../auth/links.store.ts';
 import {
   characterStatement,
@@ -57,28 +57,40 @@ async function createAccount(db: D1Database, characterId: string, email: string,
   return connected?.results.length ? token : null;
 }
 
-/** False if nobody has the email or the character is taken. */
-async function moveAccount(db: D1Database, characterId: string, email: string): Promise<boolean> {
-  const person = await findPersonByEmail(db, email);
-  if (!person) return false;
-  const results = await db.batch(moveAccountStatements(db, characterId, person.id));
+/** False if the character is taken. */
+async function moveAccount(
+  db: D1Database,
+  characterId: string,
+  personId: string,
+): Promise<boolean> {
+  const results = await db.batch(moveAccountStatements(db, characterId, personId));
   return results.some(({ results: connected }) => connected.length > 0);
 }
 
+const toKnown = (row: CharacterRow): KnownFriend => {
+  const { id, name, lines } = toCharacter(row);
+  return { id, name, lines, hasOwnLook: row.look !== null };
+};
+
 /**
- * Creating comes first and moving second, so an email that somebody else adds at the same moment is
- * still handled. Both check for themselves that the character is free.
+ * Somebody new gets a link. An account that exists only moves if the owner named the character it
+ * gives up, because that one may be deleted. The statements check again that the new one is free.
  */
 export async function giveAccount(
   db: D1Database,
   characterId: string,
-  email: string,
+  { email, from }: { email: string; from?: string | undefined },
   now: number,
-): Promise<{ token: string | null } | Refusal> {
+): Promise<GivenAccount | Refusal> {
   const token = await createAccount(db, characterId, email, now);
   if (token) return { token };
-  if (await moveAccount(db, characterId, email)) return { token: null };
-  return (await findRow(db, characterId)) ? 'has-account' : 'not-found';
+  const wanted = await findRow(db, characterId);
+  if (!wanted) return 'not-found';
+  const person = wanted.personId === null ? await findPersonByEmail(db, email) : null;
+  if (!person) return 'has-account';
+  const current = await characterStatement(db, { personId: person.id }).first<CharacterRow>();
+  if (current && current.id !== from) return { known: toKnown(current) };
+  return (await moveAccount(db, characterId, person.id)) ? { token: null } : 'has-account';
 }
 
 export async function renewLink(

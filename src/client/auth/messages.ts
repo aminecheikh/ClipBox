@@ -19,6 +19,8 @@ export function messageFor(error: Failure['error'], details: Details = {}): stri
       return "That's not who this link is for. If you can't find yourself, ask for your own link.";
     case 'other-name':
       return `Hmm, I know you by another name. It starts with ${hint}.`;
+    case 'other-character':
+      return 'This page is about another character now. Copy your text if you want to keep it, then go back to the villa and open My character again.';
     case 'signed-out':
       return 'You were signed out. Sign in again to carry on.';
     case 'full':

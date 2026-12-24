@@ -1,5 +1,4 @@
-import type { Result } from '../api.ts';
-import type { Profile } from '../../shared/profile.ts';
+import { useEffect, useRef } from 'react';
 import type { Friend } from '../../shared/schemas.ts';
 import { useSession } from '../session.ts';
 import { CharacterForm } from './CharacterForm.tsx';
@@ -8,12 +7,18 @@ import { InviteForm } from './InviteForm.tsx';
 import { NewLink } from './NewLink.tsx';
 
 export type Task =
-  { kind: 'invite' | 'edit' | 'remove' | 'delete' } | { kind: 'link'; token: string };
+  { kind: 'invite' | 'edit' | 'remove' | 'delete' | 'moved' } | { kind: 'link'; token: string };
 
-type Props = { friend: Friend; task: Task; onDone: () => void; onClose: () => void };
+type Props = {
+  friend: Friend;
+  task: Task;
+  onNext: (task: Task) => void;
+  onDone: () => void;
+  onClose: () => void;
+};
 
 /** What is in the window for each button of a friend. */
-export function FriendWindow({ friend, task, onDone, onClose }: Props) {
+export function FriendWindow({ friend, task, onNext, onDone, onClose }: Props) {
   const { id, name } = friend;
   const { call } = useSession();
 
@@ -21,7 +26,9 @@ export function FriendWindow({ friend, task, onDone, onClose }: Props) {
     case 'link':
       return <NewLink name={name} token={task.token} onClose={onDone} />;
     case 'invite':
-      return <InviteForm {...{ friend, onDone, onClose }} />;
+      return <InviteForm {...{ friend, onNext, onClose }} />;
+    case 'moved':
+      return <Moved {...{ name, onDone }} />;
     case 'edit':
       return <EditFriend {...{ friend, onDone, onClose }} />;
     case 'remove':
@@ -53,13 +60,24 @@ export function FriendWindow({ friend, task, onDone, onClose }: Props) {
   }
 }
 
-function EditFriend({ friend, onDone, onClose }: Omit<Props, 'task'>) {
+function Moved({ name, onDone }: { name: string; onDone: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => button.current?.focus(), []);
+  return (
+    <>
+      <h2>That was easy</h2>
+      <p role="status">
+        Done. <bdi>{name}</bdi> is their character now.
+      </p>
+      <button ref={button} type="button" className="main" onClick={onDone}>
+        Done
+      </button>
+    </>
+  );
+}
+
+function EditFriend({ friend, onDone, onClose }: Omit<Props, 'task' | 'onNext'>) {
   const { call } = useSession();
-  const save = async (profile: Profile): Promise<Result<unknown>> => {
-    const result = await call('PATCH', `/friends/${friend.id}`, profile);
-    if (result.ok) onDone();
-    return result;
-  };
   return (
     <>
       <div className="title">
@@ -70,7 +88,12 @@ function EditFriend({ friend, onDone, onClose }: Omit<Props, 'task'>) {
           Close
         </button>
       </div>
-      <CharacterForm person={friend} linesLabel="Lines, one on each line" onSave={save} />
+      <CharacterForm
+        person={friend}
+        linesLabel="Lines, one on each line"
+        onSave={(profile) => call('PATCH', `/friends/${friend.id}`, profile)}
+        onSaved={onDone}
+      />
     </>
   );
 }

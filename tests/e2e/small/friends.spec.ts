@@ -160,7 +160,22 @@ test('test_invite_when_the_owner_takes_a_character_moves_them', async ({ page })
   const [ola] = await fillVilla([OLA]);
   await join(page, ola);
   await openFriends(page);
+  await button(page, 'Edit Ola').click();
+  await dialog(page).getByLabel('Lines, one on each line').fill('my towel');
+  await button(page, 'Save').click();
+  await expect(dialog(page)).toHaveCount(0);
+
   await invite(page, 'Tove', ola.email.toUpperCase());
+  await expect(dialog(page)).toContainText('is Ola now');
+  await expect(dialog(page)).toContainText('Ola is gone for good');
+  await expect(dialog(page)).toContainText('my towel');
+  await expect(button(page, 'Keep')).toBeFocused();
+  await button(page, 'Keep').click();
+  await expect(row(page, 'Ola')).toContainText('Joined');
+  await expect(row(page, 'Tove')).toContainText('No account yet');
+
+  await invite(page, 'Tove', ola.email);
+  await button(page, 'Move').click();
   await expect(dialog(page)).toContainText('Done. Tove is their character now.');
   await button(page, 'Done').click();
   await expect(row(page, 'Tove')).toContainText('Joined');
@@ -169,6 +184,32 @@ test('test_invite_when_the_owner_takes_a_character_moves_them', async ({ page })
   await expect(row(page, 'Ola')).toHaveCount(0);
   await button(page, 'Back to the villa').click();
   await expect(button(page, 'Tove (you)')).toBeAttached();
+});
+
+test('test_invite_when_the_window_is_closed_with_a_key_the_list_knows', async ({ page }) => {
+  const [ola] = await fillVilla([OLA]);
+  await join(page, ola);
+  await openFriends(page);
+  await invite(page, 'Tove', NEW_EMAIL);
+  await expect(button(page, 'Copy link')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(row(page, 'Tove')).toContainText('Has an open link');
+  await expect(row(page, 'Tove').getByRole('heading')).toBeFocused();
+});
+
+test('test_invite_when_the_answer_gets_lost_offers_a_new_link', async ({ page }) => {
+  const [ola] = await fillVilla([OLA]);
+  await join(page, ola);
+  await openFriends(page);
+  await page.route('**/account', async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await invite(page, 'Tove', NEW_EMAIL);
+  await expect(dialog(page).getByRole('alert')).toContainText('No connection');
+  await button(page, 'Not now').click();
+  await button(page, 'New link for Tove').click();
+  expect(await shownLink(page)).toContain('/join#');
 });
 
 test('test_newLink_when_made_replaces_the_old_one', async ({ page, browser }) => {
