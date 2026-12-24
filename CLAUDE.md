@@ -46,8 +46,21 @@ The developer keeps photos, videos and other private references in
 - Write everything in TypeScript. The hooks in `.claude/hooks` are the
   exception: plain Node scripts, so they work before anything is installed.
 
-Not decided yet: framework, database and host. Agree on them in the app's
-design before adding them.
+Chosen on 2026-12-24, with the reasons in `docs/superpowers/specs/`:
+
+- One Cloudflare Worker on the free plan serves the pages and the API, with a D1
+  database. React and Vite for pages, Hono for the API, Zod to check input.
+- `src/shared/` holds rules used everywhere, `src/server/` and `src/client/` have
+  one folder per feature, and `src/scenes/` holds drawing code that knows nothing
+  about React or the network.
+- SQL lives only in `store` files, with prepared statements. The one exception is
+  `scripts/invite-sql.ts`.
+- A feature uses another feature's exported functions, never its tables or files.
+- The free plan allows 10 ms of computing per request, so keep slow work in the
+  browser.
+
+Run `npm run dev` in tmux, `npm run types` after changing `wrangler.jsonc`, and
+`npx vitest run --project shared` or `--project server` for one half of the tests.
 
 ## Working rules
 

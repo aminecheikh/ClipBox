@@ -15,3 +15,9 @@ secrets.yml
 .claude/worktrees/
 private pictures*/
 .superpowers/
+dist/
+coverage/
+.wrangler/
+test-results/
+playwright-report/
+.dev.vars*
