@@ -1,6 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import type { CrewMember } from '../../src/shared/schemas.ts';
-import { takeInvite, type Invited } from './invite.ts';
+import { MADE_UP, takeInvite, type Invited } from './invite.ts';
 
 const PASSWORD = 'the duck stole my towel';
 
@@ -43,7 +44,12 @@ test('test_findYourself_when_wrong_twice_then_right_signs_in', async ({ page }) 
 test('test_findYourself_when_opened_shows_no_name_and_fits_a_small_phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await openCrew(page, await takeInvite('own'));
-  expect(await page.content()).not.toMatch(/maya/i);
+  const { characters } = JSON.parse(await readFile(MADE_UP, 'utf8')) as {
+    characters: { name: string }[];
+  };
+  await expect(page.getByRole('button', { name: /^Character/ }).nth(12)).toBeVisible();
+  const content = await page.content();
+  for (const { name } of [{ name: 'Maya' }, ...characters]) expect(content).not.toContain(name);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );

@@ -4,6 +4,7 @@ import { mkdtemp, readdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { buildCharacters } from '../../scripts/characters-sql.ts';
 import { buildInvite } from '../../scripts/invite-sql.ts';
 import { starterLook, type Look } from '../../src/shared/look.ts';
 
@@ -34,14 +35,20 @@ async function newInvite(kind: Kind) {
 const newInvites = (kind: Kind) =>
   Promise.all(Array.from({ length: INVITES[kind] }, () => newInvite(kind)));
 
+export const MADE_UP = join(import.meta.dirname, '../../scripts/made-up-characters.json');
+
 /** Leftovers of earlier runs would fill the villa. */
 const START_EMPTY = ['DELETE FROM characters', 'DELETE FROM people'];
 
-/** Invites everybody at once before the tests. The local database refuses writes side by side. */
+/** Loads and invites everybody at once before the tests. The local database refuses writes side by side. */
 export default async function inviteEverybody() {
   const folder = await mkdtemp(join(tmpdir(), 'clipbox-invites-'));
   const invites = [...(await newInvites('starter')), ...(await newInvites('own'))];
-  const statements = [...START_EMPTY, ...invites.flatMap((invite) => invite.statements)];
+  const statements = [
+    ...START_EMPTY,
+    ...buildCharacters(JSON.parse(await readFile(MADE_UP, 'utf8')), Date.now()),
+    ...invites.flatMap((invite) => invite.statements),
+  ];
   await promisify(execFile)('npx', [
     ...['wrangler', 'd1', 'execute', 'clipbox', '--local', '--persist-to', DATABASE_FOLDER],
     ...['--command', statements.join(';\n')],

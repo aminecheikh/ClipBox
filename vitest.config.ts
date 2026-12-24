@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'istanbul',
-      include: ['src/**/*.ts', 'scripts/invite-sql.ts'],
+      include: ['src/**/*.ts', 'scripts/*-sql.ts'],
       exclude: ['**/*.d.ts', '**/*.test.ts'],
       thresholds: { lines: MINIMUM, functions: MINIMUM, branches: MINIMUM, statements: MINIMUM },
     },

@@ -1,16 +1,9 @@
 import { emailHash, LINK_LIFETIME_MS, randomToken, sha256Hex } from '../src/server/auth/secrets.ts';
 import { normalizeEmail } from '../src/shared/email.ts';
 import type { Person } from '../src/shared/schemas.ts';
+import { sqlText } from './text-sql.ts';
 
 type Invitation = { email: string; name: string; role: Person['role']; now: number };
-
-/** The terminal command takes no bound values. As hex, nothing typed can become SQL. */
-function sqlText(value: string): string {
-  const hex = Array.from(new TextEncoder().encode(value), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('');
-  return `CAST(X'${hex}' AS TEXT)`;
-}
 
 /**
  * Creates the person and their character if needed. A new link replaces older ones and ends any wait.

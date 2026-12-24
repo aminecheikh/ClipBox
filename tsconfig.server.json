@@ -4,6 +4,6 @@
     "outDir": "node_modules/.tsc/server",
     "types": ["@cloudflare/vitest-plugin/types"]
   },
-  "include": ["src/server", "src/shared", "tests/server", "scripts/invite-sql.ts"],
+  "include": ["src/server", "src/shared", "tests/server", "scripts/*-sql.ts", "scripts/*.json"],
   "exclude": ["src/**/*.test.ts"]
 }

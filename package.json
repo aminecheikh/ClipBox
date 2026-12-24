@@ -9,6 +9,7 @@
     "dev": "vite build && wrangler dev --local-protocol https",
     "build": "vite build",
     "invite": "node scripts/invite.ts",
+    "characters": "node scripts/characters.ts",
     "e2e": "playwright test",
     "gate": "node scripts/gate.ts",
     "backup": "node scripts/backup.ts",

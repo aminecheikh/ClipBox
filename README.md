@@ -19,6 +19,10 @@ The app is then at `https://localhost:8787`. The browser warns about the
 certificate, because it was made on your computer. `npm run invite` creates a
 person and prints their link.
 
+`npm run characters -- scripts/made-up-characters.json` fills the villa with
+made-up people. Loading a file again updates looks and the sign over the hot tub. It
+keeps names, lines and accounts, because people change those on the website.
+
 ## Check it
 
 | Command | What it does |
@@ -34,6 +38,9 @@ publishes the Worker. It stops at the first problem. Run `npx wrangler login` on
 
 `npm run invite -- --remote` creates a person online and prints their link. Run it
 in your own terminal window, because it handles a real email and a working link.
+
+`npm run characters -- "../clipbox data/characters.json" --remote` loads the real
+characters. That file is private, so it stays outside the repo.
 
 `npm run gate` checks a release: it signs a made-up `@example.test` person in 8
 times. Remove that person from the online database afterwards.

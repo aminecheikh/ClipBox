@@ -1,0 +1,280 @@
+{
+  "characters": [
+    {
+      "id": "db3bdf60-6486-4929-b5d1-0f871d50750f",
+      "name": "Tove",
+      "look": {
+        "style": "pony",
+        "hair": "#d6a962",
+        "skin": "#f6d0b2",
+        "top": "#ef5b5b",
+        "pants": "#40363a",
+        "leg": 7,
+        "sleeve": "tee",
+        "cut": "shorts",
+        "shoes": "#ffd24a",
+        "swim": "#ef5b5b",
+        "habit": "climber",
+        "face": [],
+        "marks": [],
+        "faceMarks": []
+      },
+      "lines": ["The roof has the best view.", "I counted eleven clouds."]
+    },
+    {
+      "id": "9a16b781-7e63-4bf8-822a-e652fc34e72c",
+      "name": "Bruno",
+      "look": {
+        "style": "short",
+        "hair": "#1f1a22",
+        "skin": "#c98f66",
+        "top": "#ff9f43",
+        "pants": "#2f6b52",
+        "leg": 5,
+        "sleeve": "tee",
+        "cut": "jeans",
+        "habit": "shouter",
+        "face": [
+          {
+            "part": "beard",
+            "color": "#1f1a22"
+          }
+        ],
+        "marks": [],
+        "faceMarks": []
+      },
+      "lines": ["WHO TOOK MY SANDWICH!!!", "I am calm now.", "THE BALL WAS IN!!!"]
+    },
+    {
+      "id": "501a3472-07de-4d91-8694-35e2842ac221",
+      "name": "زينب",
+      "look": {
+        "style": "longLoose",
+        "hair": "#1f1a22",
+        "skin": "#dfa67c",
+        "top": "#3fb59b",
+        "pants": "#4a719c",
+        "leg": 6,
+        "sleeve": "long",
+        "cut": "wide",
+        "swim": "#3fb59b",
+        "face": [
+          {
+            "part": "hoops",
+            "color": "#ffd24a"
+          }
+        ],
+        "marks": [],
+        "faceMarks": []
+      },
+      "lines": ["من أخذ منشفتي؟", "الماء بارد قليلا"]
+    },
+    {
+      "id": "849ffc54-bdd8-4f1e-ae4e-8234dbb032dd",
+      "name": "Łucja",
+      "look": {
+        "style": "curls",
+        "hair": "#b5532f",
+        "skin": "#f6d0b2",
+        "top": "#ffd24a",
+        "pants": "#7fa6cc",
+        "leg": 6,
+        "sleeve": "tee",
+        "cut": "jeans",
+        "grin": true,
+        "face": [],
+        "marks": [],
+        "faceMarks": [
+          [3, 7, 1, 1, "#c98f66"],
+          [6, 7, 1, 1, "#c98f66"]
+        ]
+      },
+      "lines": ["One more pancake.", "Zażółć gęślą jaźń!"]
+    },
+    {
+      "id": "dde56f0f-8fe1-4ee0-80f6-3d532b72e3bb",
+      "name": "Димитър",
+      "look": {
+        "style": "swept",
+        "hair": "#6b4330",
+        "skin": "#f0c09b",
+        "top": "#ffffff",
+        "pants": "#4a719c",
+        "leg": 8,
+        "sleeve": "tee",
+        "cut": "jeans",
+        "jacket": "#4a719c",
+        "open": true,
+        "face": [
+          {
+            "part": "shades",
+            "color": "#2b2145"
+          }
+        ],
+        "marks": [],
+        "faceMarks": []
+      },
+      "lines": ["Кой има слънцезащитен крем?"]
+    },
+    {
+      "id": "dea9feaf-1521-4b2a-b480-e6f70000f66a",
+      "name": "美月",
+      "look": {
+        "style": "fringe",
+        "hair": "#1f1a22",
+        "skin": "#f0c09b",
+        "top": "#ff6f91",
+        "pants": "#ffffff",
+        "leg": 6,
+        "sleeve": "tee",
+        "cut": "wide",
+        "swim": "#ff6f91",
+        "face": [
+          {
+            "part": "pearls"
+          }
+        ],
+        "marks": [],
+        "faceMarks": []
+      },
+      "lines": ["もう一回泳ごう！", "アイスはどこ？"]
+    },
+    {
+      "id": "fa709fdc-b8c4-4c42-bb13-83b3f99a4911",
+      "name": "Kofi",
+      "look": {
+        "style": "curls",
+        "hair": "#1f1a22",
+        "skin": "#7a4a30",
+        "top": "#ffd24a",
+        "pants": "#b9a98a",
+        "leg": 7,
+        "sleeve": "tee",
+        "cut": "shorts",
+        "grin": true,
+        "face": [
+          {
+            "part": "cap",
+            "color": "#ef5b5b"
+          }
+        ],
+        "marks": [],
+        "faceMarks": []
+      },
+      "lines": ["I brought two hats.", "Nobody asked for the second one."]
+    },
+    {
+      "id": "4dbd9c2d-e76a-43d6-8e4c-d245b2f6f30e",
+      "name": "Ελένη",
+      "look": {
+        "style": "bigCurls",
+        "hair": "#3a2621",
+        "skin": "#dfa67c",
+        "top": "#9a7bd0",
+        "pants": "#40363a",
+        "leg": 6,
+        "sleeve": "none",
+        "cut": "jeans",
+        "swim": "#9a7bd0",
+        "face": [
+          {
+            "part": "hoops"
+          }
+        ],
+        "marks": [],
+        "faceMarks": []
+      },
+      "lines": ["Πού είναι η γάτα;"]
+    },
+    {
+      "id": "ccb7827b-f7e8-43bf-b421-ab8780caca22",
+      "name": "Priya 🦆",
+      "look": {
+        "style": "waves",
+        "hair": "#1f1a22",
+        "skin": "#a36a45",
+        "top": "#5bc8e8",
+        "pants": "#2f6b52",
+        "leg": 6,
+        "sleeve": "tee",
+        "cut": "wide",
+        "face": [],
+        "marks": [
+          [3, 13, 3, 2, "#ffd24a"],
+          [6, 14, 1, 1, "#ff9f43"]
+        ],
+        "faceMarks": []
+      },
+      "lines": ["The duck and I are a team.", "Quack."]
+    },
+    {
+      "id": "8ca1351f-f2b4-4b88-998d-20b5a382e8c3",
+      "name": "노아",
+      "look": {
+        "style": "mop",
+        "hair": "#3a2621",
+        "skin": "#f6d0b2",
+        "top": "#40363a",
+        "pants": "#7fa6cc",
+        "leg": 5,
+        "sleeve": "long",
+        "cut": "jeans",
+        "face": [
+          {
+            "part": "glasses",
+            "color": "#2b2145"
+          }
+        ],
+        "marks": [],
+        "faceMarks": []
+      },
+      "lines": ["수건 좀 빌려줄래?"]
+    },
+    {
+      "id": "6ff0d92e-227d-4b14-bd49-2b033b730a20",
+      "name": "Ximena",
+      "look": {
+        "style": "curlyPony",
+        "hair": "#80583a",
+        "skin": "#c98f66",
+        "top": "#ff9f43",
+        "pants": "#ef5b5b",
+        "leg": 7,
+        "sleeve": "none",
+        "cut": "shorts",
+        "shoes": "#ffffff",
+        "swim": "#ffd24a",
+        "grin": true,
+        "face": [],
+        "marks": [],
+        "faceMarks": []
+      },
+      "lines": ["I can float for an hour.", "Do not test that."]
+    },
+    {
+      "id": "214fa82d-a8c7-49d5-a026-52095248d139",
+      "name": "Olu Tidewater-Finch",
+      "look": {
+        "style": "quiff",
+        "hair": "#9c6d42",
+        "skin": "#7a4a30",
+        "top": "#ffffff",
+        "pants": "#40363a",
+        "leg": 8,
+        "sleeve": "tee",
+        "cut": "jeans",
+        "jacket": "#2f6b52",
+        "face": [],
+        "marks": [
+          [2, 14, 5, 1, "#ef5b5b"],
+          [2, 16, 5, 1, "#ef5b5b"]
+        ],
+        "faceMarks": []
+      },
+      "lines": []
+    }
+  ],
+  "words": {
+    "tub": "SPLASH"
+  }
+}
