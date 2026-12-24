@@ -58,6 +58,15 @@ test('test_buildInvite_when_name_has_quotes_stores_it_exactly', async () => {
   expect((await findPersonByEmail(env.DB, MAYA))?.name).toBe(name);
 });
 
+test('test_invite_when_repeated_makes_one_character', async () => {
+  await invite();
+  await invite({ name: 'Somebody else' });
+  const person = await findPersonByEmail(env.DB, MAYA);
+  expect(await rows('SELECT name, person_id, look FROM characters')).toEqual([
+    { name: 'Maya', person_id: person?.id, look: null },
+  ]);
+});
+
 test('test_findPersonById_when_unknown_returns_null', async () => {
   await invite();
   const person = await findPersonByEmail(env.DB, MAYA);

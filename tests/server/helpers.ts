@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:test';
 import { buildInvite } from '../../scripts/invite-sql.ts';
+import type { Look } from '../../src/shared/look.ts';
 import type { Person } from '../../src/shared/schemas.ts';
 
 export const MAYA = 'maya@example.test';
@@ -21,6 +22,13 @@ export async function invite(invitation: Invitation = {}): Promise<string> {
 
 export async function rows<Row>(sql: string): Promise<Row[]> {
   return (await env.DB.prepare(sql).all<Row>()).results;
+}
+
+/** A character nobody is connected to yet. */
+export async function addCharacter(id: string, name: string, look?: Look): Promise<void> {
+  await env.DB.prepare('INSERT INTO characters (id, name, look, created_at) VALUES (?, ?, ?, 1)')
+    .bind(id, name, look ? JSON.stringify(look) : null)
+    .run();
 }
 
 export async function setPassword(personId: string, salt: string, keyHash: string): Promise<void> {

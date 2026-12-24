@@ -16,6 +16,7 @@ test.each([
   ['offline', undefined, 'No connection. Check your internet and try again.'],
   ['server', undefined, BROKEN],
   ['bad-request', undefined, "That email doesn't look right. Check it and try again."],
+  ['signed-out', undefined, 'You were signed out. Sign in again to carry on.'],
   ['forbidden', undefined, BROKEN],
   ['not-found', undefined, BROKEN],
 ] as const)('test_messageFor_when_%s_%s_says_so', (error, waitSeconds, message) => {

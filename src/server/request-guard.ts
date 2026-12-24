@@ -1,5 +1,6 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import type { z } from 'zod';
 import type { ErrorCode } from '../shared/schemas.ts';
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -9,6 +10,12 @@ type FailureStatus = 400 | 401 | 403 | 404 | 410 | 429 | 500;
 
 export const fail = (c: Context, status: FailureStatus, error: ErrorCode, details = {}) =>
   c.json({ error, ...details }, status);
+
+/** Null if the body is not what the schema allows. */
+export async function readBody<Schema extends z.ZodType>(c: Context, schema: Schema) {
+  const body: unknown = await c.req.json().catch(() => null);
+  return schema.safeParse(body).data ?? null;
+}
 
 /** Other websites cannot send JSON with our own origin, so they cannot act for a signed-in friend. */
 function isFromOurOwnPage(c: Context): boolean {

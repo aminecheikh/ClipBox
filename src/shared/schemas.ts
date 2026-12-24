@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { normalizeEmail } from './email.ts';
+import type { Look } from './look.ts';
 
 const MAX_EMAIL_LENGTH = 254;
 
@@ -13,5 +14,21 @@ export const signInInput = z.strictObject({ email, key });
 
 export type Person = { name: string; role: 'owner' | 'friend' };
 
+export type Character = { id: string; name: string; look: Look; lines: string[] };
+export type Me = Character & { email: string; role: Person['role'] };
+export type Villa = {
+  me: { characterId: string; role: Person['role'] };
+  characters: Character[];
+  /** What is painted on things. Null if nothing is. */
+  words: { tub: string | null };
+};
+
 export type ErrorCode =
-  'bad-request' | 'forbidden' | 'not-found' | 'wrong-sign-in' | 'wait' | 'link-expired' | 'server';
+  | 'bad-request'
+  | 'signed-out'
+  | 'forbidden'
+  | 'not-found'
+  | 'wrong-sign-in'
+  | 'wait'
+  | 'link-expired'
+  | 'server';

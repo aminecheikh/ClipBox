@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:test';
 import { expect, test, vi } from 'vitest';
+import type { Look } from '../../src/shared/look.ts';
 import { call, join, KEY, OTHER_KEY, signIn, useLink, whoAmI } from './api.ts';
 import { invite, MAYA, rows } from './helpers.ts';
 
@@ -11,7 +12,10 @@ test('test_look_when_opened_three_times_link_still_works', async () => {
   const token = await invite();
   for (let i = 0; i < 3; i += 1) {
     const { status, data } = await look(token);
-    expect([status, data]).toEqual([200, { name: 'Maya', email: MAYA }]);
+    expect([status, data]).toEqual([
+      200,
+      { name: 'Maya', email: MAYA, look: expect.any(Object) as Look },
+    ]);
   }
   expect((await useLink(token)).status).toBe(200);
 });

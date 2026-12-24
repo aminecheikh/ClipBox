@@ -1,9 +1,9 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import type { z } from 'zod';
 import { linkInput, signInInput, useLinkInput, type Person } from '../../shared/schemas.ts';
+import { readMe } from '../characters/store.ts';
 import { findPersonByEmail, findPersonById, type PersonRow } from '../people/store.ts';
-import { fail } from '../request-guard.ts';
+import { fail, readBody } from '../request-guard.ts';
 import { clearAttemptsStatement, reserveAttempt } from './attempts.store.ts';
 import { findLink, redeemLink } from './links.store.ts';
 import { sameHash } from './same-hash.ts';
@@ -20,11 +20,6 @@ const COOKIE_LIFETIME_SECONDS = 365 * 24 * 60 * 60;
 const NOBODY = { salt: '0'.repeat(32), keyHash: '0'.repeat(64) };
 
 const publicPerson = ({ name, role }: PersonRow): Person => ({ name, role });
-
-async function readBody<Schema extends z.ZodType>(c: Context, schema: Schema) {
-  const body: unknown = await c.req.json().catch(() => null);
-  return schema.safeParse(body).data ?? null;
-}
 
 async function signInAs(c: Context<App>, person: PersonRow, keyHash: string) {
   const token = await startSession(c.env.DB, { id: person.id, keyHash }, Date.now());
@@ -47,7 +42,7 @@ async function currentSession<E extends App>(c: Context<E>) {
 
 export const requireSession: MiddlewareHandler<SignedInApp> = async (c, next) => {
   const session = await currentSession(c);
-  if (!session) return fail(c, 401, 'forbidden');
+  if (!session) return fail(c, 401, 'signed-out');
   c.set('personId', session.personId);
   return next();
 };
@@ -57,9 +52,9 @@ export const authRoutes = new Hono<App>()
     const input = await readBody(c, linkInput);
     if (!input) return fail(c, 400, 'bad-request');
     const link = await findLink(c.env.DB, input.token, Date.now());
-    const person = link && (await findPersonById(c.env.DB, link.personId));
-    return person
-      ? c.json({ name: person.name, email: person.email })
+    const me = link && (await readMe(c.env.DB, link.personId));
+    return me
+      ? c.json({ name: me.name, email: me.email, look: me.look })
       : fail(c, 410, 'link-expired');
   })
   .post('/links/use', async (c) => {

@@ -16,5 +16,15 @@ export const findPersonByEmail = (db: D1Database, email: string): Promise<Person
     .bind(normalizeEmail(email))
     .first<PersonRow>();
 
+export const personStatement = (db: D1Database, id: string): D1PreparedStatement =>
+  db.prepare(`SELECT ${COLUMNS} FROM people WHERE id = ?`).bind(id);
+
 export const findPersonById = (db: D1Database, id: string): Promise<PersonRow | null> =>
-  db.prepare(`SELECT ${COLUMNS} FROM people WHERE id = ?`).bind(id).first<PersonRow>();
+  personStatement(db, id).first<PersonRow>();
+
+/** An account is always called what its character is called. */
+export const matchNamesStatement = (db: D1Database): D1PreparedStatement =>
+  db.prepare(
+    `UPDATE people SET name = characters.name FROM characters
+     WHERE characters.person_id = people.id AND characters.name <> people.name`,
+  );

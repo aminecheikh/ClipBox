@@ -14,7 +14,9 @@ function sqlText(value: string): string {
   return `CAST(X'${hex}' AS TEXT)`;
 }
 
-/** Creates the person if needed. A new link replaces older ones and ends any wait. */
+/**
+ * Creates the person and their character if needed. A new link replaces older ones and ends any wait.
+ */
 export async function buildInvite({
   email,
   name,
@@ -32,6 +34,10 @@ export async function buildInvite({
     statements: [
       `INSERT INTO people (id, email, name, role, created_at) VALUES (${newPerson}, ${now})
        ON CONFLICT (email) DO UPDATE SET role = 'owner' WHERE excluded.role = 'owner'`,
+      `INSERT INTO characters (id, name, person_id, created_at)
+       SELECT ${sqlText(crypto.randomUUID())}, name, id, ${now} FROM people
+       WHERE email = ${address}
+       AND NOT EXISTS (SELECT 1 FROM characters WHERE person_id = people.id)`,
       `DELETE FROM links WHERE person_id = ${person}`,
       `INSERT INTO links (token_hash, person_id, expires_at)
        VALUES (${sqlText(await sha256Hex(token))}, ${person}, ${now + LINK_LIFETIME_MS})`,
