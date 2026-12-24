@@ -53,6 +53,16 @@ test('test_join_when_already_signed_in_opens_the_app_from_the_old_link', async (
   await expect(hello(page)).toBeVisible();
 });
 
+test('test_join_when_signed_in_as_someone_else_still_asks_who_and_for_a_password', async ({
+  page,
+}) => {
+  await join(page);
+  const other = await takeInvite();
+  await openLink(page, other.link);
+  await expect(page.getByLabel('Email')).toHaveValue(other.email);
+  await expect(page.getByRole('heading', { name: 'Pick a password' })).toBeVisible();
+});
+
 test('test_join_when_the_answer_gets_lost_works_on_the_next_try', async ({ page }) => {
   await openLink(page, (await takeInvite()).link);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);

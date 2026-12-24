@@ -102,3 +102,17 @@ test('test_cookie_when_set_is_locked_down', async () => {
     'Secure',
   ]);
 });
+
+test('test_invite_when_the_account_was_removed_needs_a_new_password', async () => {
+  const before = await join();
+  await env.DB.prepare('DELETE FROM people WHERE email = ?').bind(MAYA).run();
+  const token = await invite();
+  expect(await whoAmI(before.cookie)).toEqual({ person: null });
+  expect(
+    (await call('POST', '/links/look', { body: { token }, cookie: before.cookie })).status,
+  ).toBe(200);
+  expect((await signIn(MAYA)).status).toBe(401);
+  expect((await useLink(token, OTHER_KEY)).status).toBe(200);
+  expect((await signIn(MAYA)).status).toBe(401);
+  expect((await signIn(MAYA, OTHER_KEY)).status).toBe(200);
+});
