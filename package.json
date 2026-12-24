@@ -1,0 +1,42 @@
+{
+  "name": "clipbox",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite build && wrangler dev --local-protocol https",
+    "build": "vite build",
+    "invite": "node scripts/invite.ts",
+    "e2e": "playwright test",
+    "gate": "node scripts/gate.ts",
+    "release": "npm run build && wrangler d1 migrations apply clipbox --remote && wrangler deploy",
+    "types": "wrangler types src/server/worker-env.d.ts",
+    "typecheck": "tsc -b",
+    "lint": "eslint . && prettier --check .",
+    "test": "vitest run --coverage && node --test \".claude/hooks/tests/*.test.mjs\""
+  },
+  "dependencies": {
+    "hono": "5.0.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "@vitest/coverage-istanbul": "5.1.2",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
+  }
+}

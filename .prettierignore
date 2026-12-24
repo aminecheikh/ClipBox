@@ -1,0 +1,10 @@
+.claude
+.superpowers
+docs
+*.md
+dist
+coverage
+.wrangler
+src/server/worker-env.d.ts
+test-results
+playwright-report

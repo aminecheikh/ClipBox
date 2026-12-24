@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "node_modules/.tsc/node",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"]
+  },
+  "include": [
+    "*.config.ts",
+    "scripts",
+    "src/shared",
+    "src/server/auth/secrets.ts",
+    "src/client/**/*.ts",
+    "tests/e2e"
+  ]
+}
