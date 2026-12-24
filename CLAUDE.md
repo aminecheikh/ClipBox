@@ -54,7 +54,7 @@ Chosen on 2026-12-24, with the reasons in `docs/superpowers/specs/`:
   one folder per feature, and `src/scenes/` holds drawing code that knows nothing
   about React or the network.
 - SQL lives only in `store` files, with prepared statements. The one exception is
-  `scripts/invite-sql.ts`.
+  `scripts/*-sql.ts`.
 - A feature uses another feature's exported functions, never its tables or files.
 - The free plan allows 10 ms of computing per request, so keep slow work in the
   browser.
