@@ -1,5 +1,5 @@
 import { starterLook, type Look } from '../../shared/look.ts';
-import type { Profile } from '../../shared/profile.ts';
+import { MAX_CHARACTERS, type Profile } from '../../shared/profile.ts';
 import type { Character, Me, Villa } from '../../shared/schemas.ts';
 import { matchNamesStatement, personStatement, type PersonRow } from '../people/store.ts';
 import { toWords, wordsStatement, type WordsRow } from './words.store.ts';
@@ -49,6 +49,87 @@ export function saveProfileStatements(
     db
       .prepare(`UPDATE characters SET name = ?2, lines = ?3 WHERE ${condition}`)
       .bind(id, name, JSON.stringify(lines)),
+    matchNamesStatement(db),
+  ];
+}
+
+/** Null if there is no such character. */
+export async function saveCharacter(
+  db: D1Database,
+  characterId: string,
+  profile: Profile,
+): Promise<Character | null> {
+  const results = await db.batch<CharacterRow>([
+    ...saveProfileStatements(db, { characterId }, profile),
+    characterStatement(db, { characterId }),
+  ]);
+  const row = results.at(-1)?.results[0];
+  return row ? toCharacter(row) : null;
+}
+
+/** The new character's id, or null if the villa is full. */
+export async function addCharacter(
+  db: D1Database,
+  name: string,
+  now: number,
+): Promise<string | null> {
+  const added = await db
+    .prepare(
+      `INSERT INTO characters (id, name, created_at)
+       SELECT ?1, ?2, ?3 WHERE (SELECT count(*) FROM characters) < ?4 RETURNING id`,
+    )
+    .bind(crypto.randomUUID(), name, now, MAX_CHARACTERS)
+    .first<{ id: string }>();
+  return added?.id ?? null;
+}
+
+/** Null once the character is gone. Nobody with an account loses their character this way. */
+export async function removeCharacter(
+  db: D1Database,
+  characterId: string,
+): Promise<'not-found' | 'has-account' | null> {
+  const [removed, left] = await db.batch([
+    db
+      .prepare('DELETE FROM characters WHERE id = ? AND person_id IS NULL RETURNING id')
+      .bind(characterId),
+    characterStatement(db, { characterId }),
+  ]);
+  if (removed?.results.length) return null;
+  return left?.results.length ? 'has-account' : 'not-found';
+}
+
+/** Returns the character's id, or nothing if it is taken or either of the two does not exist. */
+export const connectStatement = (
+  db: D1Database,
+  characterId: string,
+  personId: string,
+): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE characters SET person_id = ?2
+       WHERE id = ?1 AND person_id IS NULL AND EXISTS (SELECT 1 FROM people WHERE id = ?2)
+       RETURNING id`,
+    )
+    .bind(characterId, personId);
+
+/**
+ * Moves an account to a character that is still free. The character left behind waits for somebody
+ * new if it has a look of its own. Otherwise it was only a stand-in and goes.
+ */
+export function moveAccountStatements(
+  db: D1Database,
+  characterId: string,
+  personId: string,
+): D1PreparedStatement[] {
+  const isFree = 'EXISTS (SELECT 1 FROM characters WHERE id = ?1 AND person_id IS NULL)';
+  return [
+    db
+      .prepare(`DELETE FROM characters WHERE person_id = ?2 AND look IS NULL AND ${isFree}`)
+      .bind(characterId, personId),
+    db
+      .prepare(`UPDATE characters SET person_id = NULL WHERE person_id = ?2 AND ${isFree}`)
+      .bind(characterId, personId),
+    connectStatement(db, characterId, personId),
     matchNamesStatement(db),
   ];
 }

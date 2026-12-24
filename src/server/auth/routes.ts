@@ -55,6 +55,12 @@ export const requireSession: MiddlewareHandler<SignedInApp> = async (c, next) =>
   return next();
 };
 
+/** Comes after requireSession. Reads the role each time, so losing it counts at once. */
+export const requireOwner: MiddlewareHandler<SignedInApp> = async (c, next) => {
+  const person = await findPersonById(c.env.DB, c.var.personId);
+  return person?.role === 'owner' ? next() : fail(c, 403, 'forbidden');
+};
+
 /** The old password is needed, so a stolen session cannot lock its owner out. */
 async function changePassword(c: Context<SignedInApp>) {
   const input = await readBody(c, changePasswordInput);

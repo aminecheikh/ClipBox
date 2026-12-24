@@ -1,8 +1,6 @@
-import { emailHash, randomToken, sha256Hex } from '../src/server/auth/secrets.ts';
+import { emailHash, LINK_LIFETIME_MS, randomToken, sha256Hex } from '../src/server/auth/secrets.ts';
 import { normalizeEmail } from '../src/shared/email.ts';
 import type { Person } from '../src/shared/schemas.ts';
-
-const LINK_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 type Invitation = { email: string; name: string; role: Person['role']; now: number };
 

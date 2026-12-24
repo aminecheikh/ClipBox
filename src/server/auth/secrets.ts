@@ -1,5 +1,8 @@
 import { normalizeEmail } from '../../shared/email.ts';
 
+/** How long a link to pick a password works. */
+export const LINK_LIFETIME_MS = 24 * 60 * 60 * 1000;
+
 const TOKEN_BYTES = 32;
 const SALT_BYTES = 16;
 

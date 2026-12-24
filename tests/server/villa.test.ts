@@ -6,7 +6,7 @@ import { addCharacter, MAYA, rows } from './helpers.ts';
 
 const anyId = expect.any(String) as string;
 
-test.each(['/villa', '/me'])('test_%s_when_signed_out_tells_nothing', async (path) => {
+test.each(['/villa', '/me', '/friends'])('test_%s_when_signed_out_tells_nothing', async (path) => {
   await addCharacter('c1', 'Noor');
   const { status, data } = await call('GET', path);
   expect([status, data]).toEqual([401, { error: 'signed-out' }]);

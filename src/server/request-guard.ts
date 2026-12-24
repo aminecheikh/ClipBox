@@ -6,7 +6,7 @@ import type { ErrorCode } from '../shared/schemas.ts';
 const MAX_BODY_BYTES = 16 * 1024;
 const READ_ONLY = new Set(['GET', 'HEAD']);
 
-type FailureStatus = 400 | 401 | 403 | 404 | 410 | 429 | 500;
+type FailureStatus = 400 | 401 | 403 | 404 | 409 | 410 | 429 | 500;
 
 export const fail = (c: Context, status: FailureStatus, error: ErrorCode, details = {}) =>
   c.json({ error, ...details }, status);

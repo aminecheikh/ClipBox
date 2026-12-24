@@ -1,4 +1,4 @@
-import { emailHash, sha256Hex } from './secrets.ts';
+import { emailHash, LINK_LIFETIME_MS, randomToken, sha256Hex } from './secrets.ts';
 
 type LinkOwner = { personId: string };
 
@@ -15,6 +15,44 @@ export const findLink = async (
     )
     .bind(await sha256Hex(token), now)
     .first<LinkOwner>();
+
+export const openLinksStatement = (db: D1Database, now: number): D1PreparedStatement =>
+  db
+    .prepare('SELECT person_id AS personId FROM links WHERE used_at IS NULL AND expires_at > ?')
+    .bind(now);
+
+/**
+ * Makes a link that replaces older ones and ends a running wait. The first statement returns a row
+ * only if the link was made, and the others do nothing without it. An owner never gets one here, so
+ * a stolen owner session cannot take the account over.
+ */
+export async function makeLinkStatements(
+  db: D1Database,
+  person: { id: string; email: string },
+  now: number,
+): Promise<{ token: string; statements: D1PreparedStatement[] }> {
+  const token = randomToken();
+  const tokenHash = await sha256Hex(token);
+  const isMade = 'EXISTS (SELECT 1 FROM links WHERE token_hash = ?1)';
+  return {
+    token,
+    statements: [
+      db
+        .prepare(
+          `INSERT INTO links (token_hash, person_id, expires_at)
+           SELECT ?1, id, ?2 FROM people WHERE id = ?3 AND role = 'friend'
+           RETURNING person_id`,
+        )
+        .bind(tokenHash, now + LINK_LIFETIME_MS, person.id),
+      db
+        .prepare(`DELETE FROM links WHERE person_id = ?2 AND token_hash <> ?1 AND ${isMade}`)
+        .bind(tokenHash, person.id),
+      db
+        .prepare(`DELETE FROM sign_in_attempts WHERE email_hash = ?2 AND ${isMade}`)
+        .bind(tokenHash, await emailHash(person.email)),
+    ],
+  };
+}
 
 type Redemption = {
   token: string;
