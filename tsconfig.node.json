@@ -5,5 +5,5 @@
     "lib": ["ES2023", "DOM"],
     "types": ["node"]
   },
-  "include": ["*.config.ts", "scripts", "src/**/*.test.ts", "tests/e2e"]
+  "include": ["*.config.ts", "scripts", "src/shared", "src/client/**/*.ts", "tests/e2e"]
 }
