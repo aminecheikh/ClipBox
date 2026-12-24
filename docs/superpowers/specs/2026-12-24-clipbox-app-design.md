@@ -159,6 +159,10 @@ Rules that go with it:
 - **Wrong passwords:** after 5 in a row the account waits one minute, doubling up
   to one hour. A new link clears the wait. Devices already signed in are not
   affected. Unknown emails get the same answers.
+- **Too many tries from one network** are refused for a minute, before anything is
+  saved. The limit is 10 a minute per IPv4 address or IPv6 /64 block. Cloudflare
+  counts roughly and per location, so this slows a flood but cannot stop a stubborn
+  one from using up the free daily limits.
 - **Forged requests:** every change must be JSON and come from our own address,
   checked with `Sec-Fetch-Site` and `Origin`. Hono's own check skips JSON, so this
   is a small piece of our own.
@@ -282,8 +286,12 @@ Each step ends with something that works online, in its own small pull requests.
 
 ## Checks during the build
 
-- Whether Cloudflare's rate limiter is included in the free plan. If so, it also
-  guards the sign-in address. The per-account wait works without it.
+- **Computing limit, checked on 2026-12-24:** 200 of 200 sign-ins in a row worked on
+  the free plan. The log showed computing time for 83 of them: middle 3 ms, 95% at
+  4 ms or less, highest 12 ms. No request was stopped.
+- **Rate limiter, checked on 2026-12-24:** the free plan accepts it. Of 120 tries in
+  one minute from one address, 19 got through.
+- Still open from the gate: a sign-in on a real iPhone and a real Android phone.
 - Free limits again before launch. On 2026-12-24 they were 100,000 requests a day,
   500 MB per database and 100,000 written rows a day.
 

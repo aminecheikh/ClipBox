@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline/promises';
 import { deriveKey } from '../src/shared/key.ts';
 
-const SIGN_INS = 200;
+/** Stays below the limit of 10 sign-ins a minute in wrangler.jsonc. */
+const SIGN_INS = 8;
 
 type Answer = { status: number; milliseconds: number };
 
