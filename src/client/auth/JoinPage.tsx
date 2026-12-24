@@ -16,7 +16,8 @@ type Props = { token: string; onSignedIn: (person: Person, found: Look | null) =
 /** Friends tap their old link again to open the app, so also find out who is signed in here. */
 async function openInvitation(token: string) {
   const invitation = await callApi<LinkAnswer>('POST', '/links/look', { token });
-  if (invitation.ok) return { invitation, person: null };
+  const isWornOut = !invitation.ok && invitation.error === 'link-expired';
+  if (!isWornOut) return { invitation, person: null };
   const session = await callApi<{ person: Person | null }>('GET', '/session');
   return { invitation, person: session.ok ? session.data.person : null };
 }

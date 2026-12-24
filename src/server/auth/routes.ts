@@ -72,8 +72,13 @@ async function changePassword(c: Context<SignedInApp>) {
   if (!person) return fail(c, 401, 'signed-out');
   const attempt = await reserveAttempt(db, person.email, Date.now());
   if (!attempt.allowed) return fail(c, 429, 'wait', { waitSeconds: attempt.waitSeconds });
+  const isNow = (hash: string) => sameHash(hash, person.keyHash ?? NOBODY.keyHash);
   const oldHash = await hashKey(input.key, person.salt ?? NOBODY.salt);
-  if (!sameHash(oldHash, person.keyHash ?? NOBODY.keyHash)) return fail(c, 401, 'wrong-sign-in');
+  if (!isNow(oldHash)) {
+    // Whoever tries again after a lost answer has the new password already.
+    const isDone = isNow(await hashKey(input.newKey, person.salt ?? NOBODY.salt));
+    return isDone ? c.body(null, 204) : fail(c, 401, 'wrong-sign-in');
+  }
   const salt = newSalt();
   const isReplaced = await replacePassword(db, {
     personId: person.id,

@@ -182,3 +182,14 @@ test('test_villa_when_there_are_too_many_people_always_has_room_for_me', async (
   await expect(page.getByRole('listitem').filter({ hasText: 'Maya (you)' })).toHaveCount(1);
   await expect(page.getByText('having a nap inside').first()).toBeAttached();
 });
+
+test('test_join_when_the_connection_fails_does_not_call_the_link_used', async ({ page }) => {
+  await join(page);
+  const { link } = await takeInvite();
+  await page.route('**/api/links/look', (route) => route.abort());
+  await page.goto(link);
+  await expect(page.getByRole('alert')).toHaveText(
+    'No connection. Check your internet and try again.',
+  );
+  await expect(page.getByText('This link was used before')).toHaveCount(0);
+});
