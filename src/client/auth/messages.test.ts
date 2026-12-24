@@ -15,7 +15,7 @@ test.each([
   ['link-expired', undefined, 'This link has worn out. Ask whoever sent it for a new one.'],
   ['offline', undefined, 'No connection. Check your internet and try again.'],
   ['server', undefined, BROKEN],
-  ['bad-request', undefined, BROKEN],
+  ['bad-request', undefined, "That email doesn't look right. Check it and try again."],
   ['forbidden', undefined, BROKEN],
   ['not-found', undefined, BROKEN],
 ] as const)('test_messageFor_when_%s_%s_says_so', (error, waitSeconds, message) => {

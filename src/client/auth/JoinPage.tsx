@@ -9,19 +9,29 @@ import { useSignIn } from './useSignIn.ts';
 type Invited = { name: string; email: string };
 type Props = { token: string; onSignedIn: (person: Person) => void };
 
+/** Friends tap their old link again to open the app. If they are signed in, let them in. */
+async function openInvitation(token: string) {
+  const invitation = await callApi<Invited>('POST', '/links/look', { token });
+  if (invitation.ok) return { invitation, person: null };
+  const session = await callApi<{ person: Person | null }>('GET', '/session');
+  return { invitation, person: session.ok ? session.data.person : null };
+}
+
 export function JoinPage({ token, onSignedIn }: Props) {
   const [invited, setInvited] = useState<Result<Invited> | null>(null);
   const [isConfirmed, setIsConfirmed] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
-    void callApi<Invited>('POST', '/links/look', { token }).then((result) => {
-      if (isCurrent) setInvited(result);
+    void openInvitation(token).then(({ person, invitation }) => {
+      if (!isCurrent) return;
+      if (person) onSignedIn(person);
+      else setInvited(invitation);
     });
     return () => {
       isCurrent = false;
     };
-  }, [token]);
+  }, [token, onSignedIn]);
 
   if (!invited) return <p>Finding your invitation...</p>;
   if (!invited.ok) return <BadLink error={invited.error} />;
@@ -43,7 +53,7 @@ function BadLink({ error }: { error: Parameters<typeof messageFor>[0] }) {
       <h1>Hmm</h1>
       <p role="alert">{messageFor(isWornOut ? 'link-expired' : error)}</p>
       {isWornOut ? (
-        <a href="/">Go to sign in</a>
+        <a href="/">Already picked a password? Sign in</a>
       ) : (
         <button type="button" className="main" onClick={() => window.location.reload()}>
           Try again

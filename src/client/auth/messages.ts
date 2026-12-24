@@ -12,6 +12,8 @@ export function messageFor(error: Failure['error'], waitSeconds = 0): string {
     }
     case 'link-expired':
       return 'This link has worn out. Ask whoever sent it for a new one.';
+    case 'bad-request':
+      return "That email doesn't look right. Check it and try again.";
     case 'offline':
       return 'No connection. Check your internet and try again.';
     default:

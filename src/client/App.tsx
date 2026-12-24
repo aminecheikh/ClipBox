@@ -20,10 +20,10 @@ export function App() {
   const linkToken = useSyncExternalStore(onHashChange, readInviteToken);
   const [joined, setJoined] = useState<Person | null>(null);
 
-  const finishJoining = (person: Person) => {
+  const finishJoining = useCallback((person: Person) => {
     window.history.replaceState(null, '', '/');
     setJoined(person);
-  };
+  }, []);
 
   return (
     <main>
