@@ -14,7 +14,8 @@
 
 - The repo is public. No friend's name, email, joke or likeness in code, tests, commits or pull requests. The words on the hot tub sign, what someone shouts, and who climbs the roof are data in the database, never code.
 - The approved prototype is in the developer's private folder. Redraw its scenery and movement as clean modules. Leave behind its list of people, everything written for one person, the hot tub's sayings, the sign letters and every name check. Do not copy the file into the repo.
-- Without signing in there is only the sign-in page with the ClipBox logo. The server gives visitors no character, name, line or count, and their browser does not load the villa.
+- Without signing in there is only the sign-in page: the CLIPBOX towels with all characters around them. Visitors get looks in a random order, and no name, line, sign word, email or id. Their browser does not load the villa.
+- The sign-in page never says whether a typed name or a tapped character is right before the password is checked.
 - A character exists without an account. The villa shows all of them. An account always has exactly one character, and a character has at most one account. At most 20 characters.
 - A name has 1 to 24 letters or signs, a character at most 8 lines of at most 60. Names and lines may be in any script.
 - Everything from step 1 stays true: password rules, links, sessions, prepared statements only in `store` files, exact versions, functions under 50 lines, `now: number` where time matters.
@@ -27,12 +28,12 @@
 
 ## Review Focus
 
-1. Somebody who is not signed in asks the server for the villa: they learn nothing, not even how many friends there are (Tasks 3 and 10).
+1. Somebody who is not signed in asks the server for the villa: they get looks and nothing that says who is who, also not by trying names (Tasks 3, 6 and 11).
 2. Two tabs or a slow phone save an old password change after a reset: the newer password stays (Task 4).
 3. An account moves to another character, or is removed, while two requests arrive at once: no character is lost, and no account ends up with none or two (Task 5).
 4. The owner's stolen session is used to lock the owner out: no link can be made for an owner, and the old password is needed for a new one (Tasks 4 and 5).
-5. A name or line is Arabic, an emoji, or one word of 60 letters: it shows in full, inside the screen, on a phone (Task 11).
-6. A session ends while somebody types their lines: the text is still there after signing in again (Task 11).
+5. A name or line is Arabic, an emoji, or one word of 60 letters: it shows in full, inside the screen, on a phone (Task 12).
+6. A session ends while somebody types their lines: the text is still there after signing in again (Task 12).
 
 ## Files
 
@@ -334,7 +335,51 @@ test('test_owner_when_target_is_an_owner_cannot_remove_or_link', async () => {
 - [ ] **Step 4:** Run `npm test`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(friends): let the owner connect characters and accounts`
 
-### Task 6: Loading the real characters
+### Task 6: Find yourself
+
+**Files:** Modify `src/server/characters/routes.ts`, `store.ts`, `src/server/auth/routes.ts`, `src/shared/schemas.ts`, `src/client/auth/messages.ts`. Create `src/shared/same-name.ts`. Test: `tests/server/find-yourself.test.ts`, `src/shared/same-name.test.ts`, `tests/server/links.test.ts`.
+
+**Interfaces (produces):**
+- `GET /api/crew`, for everyone → `{ looks: Look[] }`, in a new random order each time.
+- `POST /api/links/look` with `{ token }` → `{ crew: { id: string; look: Look }[] }` in a random order, or `{ invited: Invited }` when the invited character has no look of its own, because nobody can recognise a starter look. `Invited = { characterId: string; name: string; email: string; look: Look }`.
+- `POST /api/links/claim` with `{ token, characterId, name }` → `{ invited: Invited }`. Another character: 409 `not-you`. The right character with another name: 409 `other-name` with `{ hint: string }`, the first letter of the right name.
+- `POST /api/links/use` takes `{ token, key, characterId }` and answers 409 `not-you` for another character, without using up the link.
+- `isSameName(typed: string, name: string): boolean` ignores case, accents, spaces around and between, and also accepts the first word of the name.
+- `ErrorCode` gains `'not-you'` and `'other-name'`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```ts
+test('test_crew_when_visitor_asks_reveals_only_looks', async () => {
+  await addNoor(); // the character with a look from Task 5, with lines and a sign word added
+  await join(MAYA);
+  const { status, data } = await call('GET', '/crew');
+  expect([status, data]).toEqual([200, { looks: [expect.any(Object), expect.any(Object)] }]);
+  expect(JSON.stringify(data)).not.toMatch(/noor|maya|example|towel|bubbles|"id"/i);
+});
+test('test_claim_when_character_is_someone_else_keeps_name_and_link_secret', async () => {
+  const token = await inviteNoor(); // an account and a link for Noor's character, through Task 5
+  const wrong = await call('POST', '/links/claim', { body: { token, characterId: OTHER_ID, name: 'Noor' } });
+  expect([wrong.status, wrong.data]).toEqual([409, { error: 'not-you' }]);
+  const used = await call('POST', '/links/use', { body: { token, key: KEY, characterId: OTHER_ID } });
+  expect([used.status, used.data]).toEqual([409, { error: 'not-you' }]);
+  const right = await call('POST', '/links/claim', { body: { token, characterId: ID, name: ' noor ' } });
+  expect(right.data).toMatchObject({ invited: { name: 'Noor', email: NOOR } });
+});
+test.each([['zoe', 'Zoë'], ['MAYA', 'Maya'], ['maya', 'Maya Lou'], ['مايا', 'مايا']])(
+  'test_isSameName_when_%s_and_%s_accepts', (typed, name) => expect(isSameName(typed, name)).toBe(true));
+test.each([['', 'Maya'], ['May', 'Maya'], ['Lou', 'Maya Lou'], ['🦆', '🐸']])(
+  'test_isSameName_when_%s_and_%s_refuses', (typed, name) => expect(isSameName(typed, name)).toBe(false));
+```
+
+Also: opening a link three times still changes nothing; the crew from a link has no names; a wrong name gives the hint and keeps the link; the order differs between 30 requests; a link for a character with a starter look answers with `invited` at once; an invalid link answers `link-expired` in all three.
+
+- [ ] **Step 2:** Run `npm test`. Expected: the new tests FAIL.
+- [ ] **Step 3: Implement.** Build the visitors' answer from looks alone, instead of removing fields from full characters. Shuffle with `crypto.getRandomValues`. Keep the current pages working: `JoinPage` uses the new answers in the simplest way until Task 11 replaces it.
+- [ ] **Step 4:** Run `npm test && npm run e2e`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(auth): let friends find themselves`
+
+### Task 7: Loading the real characters
 
 **Files:** Create `scripts/characters-sql.ts`, `scripts/characters.ts`, `scripts/made-up-characters.json`. Modify `package.json`, `CLAUDE.md`, `README.md`, `tests/e2e/invite.ts`. Test: `tests/server/load-characters.test.ts`.
 
@@ -351,7 +396,7 @@ The developer's file lives in `../clipbox data/characters.json`, outside the rep
 - [ ] **Step 4:** Run `npm test`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(characters): load characters from a private file`
 
-### Task 7: Drawing characters
+### Task 8: Drawing characters
 
 **Files:** Create `src/scenes/pixels.ts`, `src/scenes/characters/parts.ts`, `sprites.ts`, `cat.ts`. Modify `vitest.config.ts` (coverage leaves out `src/scenes/**`, the tests still run). Test: `src/scenes/characters/parts.test.ts`.
 
@@ -369,7 +414,7 @@ The developer's file lives in `../clipbox data/characters.json`, outside the rep
 - [ ] **Step 5:** Draw all poses of the made-up characters on a scratch page at 6 times the size and look at them next to the prototype. Expected: the same drawing style, no stray pixels.
 - [ ] **Step 6: Commit** `feat(scenes): draw characters from their look`
 
-### Task 8: Who is where
+### Task 9: Who is where
 
 **Files:** Create `src/scenes/villa/layout.ts`, `routes.ts`, `routine.ts`, `games.ts`, `view.ts`. Test: a `.test.ts` beside `routine.ts`, `games.ts` and `view.ts`.
 
@@ -427,12 +472,12 @@ Also: one person, no people, and two climbers (the first one climbs) work; every
 - [ ] **Step 4:** Run the same command. Expected: PASS, in under 10 seconds.
 - [ ] **Step 5: Commit** `feat(scenes): plan the day at the villa`
 
-### Task 9: Drawing the villa
+### Task 10: Drawing the villa
 
 **Files:** Create `src/scenes/logo.ts`, and `ground.ts`, `buildings.ts`, `garden.ts`, `surroundings.ts`, `moving.ts`, `scene.ts` in `src/scenes/villa/`.
 
 **Interfaces**
-- Consumes: Tasks 7 and 8.
+- Consumes: Tasks 8 and 9.
 - Produces: `createVillaScene(input: { people: { key: string; look: Look }[]; tubSign: string | null; isStill: boolean }): VillaScene`, with `VillaScene = { placesAt(seconds): Place[]; draw(ctx: CanvasRenderingContext2D, view: View, seconds: number, focus: { me?: string; shouting?: string }): void }`. The cat is always a place with the key `cat`.
 
 - [ ] **Step 1: Implement** from the prototype's drawing functions. The CLIPBOX towels go into `src/scenes/logo.ts` as `drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number): void`, 178 by 36 pixels, so the sign-in page can use them alone. Still things go on one canvas that is drawn once, and only moving things are drawn each time. The sign over the hot tub stays blank without `tubSign`.
@@ -441,7 +486,7 @@ Also: one person, no people, and two climbers (the first one climbs) work; every
 - [ ] **Step 4:** Run `npm run typecheck && npm run lint && npm test`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(scenes): draw the villa`
 
-### Task 10: The sign-in page and the villa
+### Task 11: The sign-in page and the villa
 
 **Files:** Create `src/client/route.ts`, `src/client/Logo.tsx`, `src/client/villa/*`, `src/client/people/Portrait.tsx`. Modify `App.tsx`, `api.ts` (`PATCH`), `auth/JoinPage.tsx`, `SignInPage.tsx`, `messages.ts`, `styles.css`. Delete `auth/HelloPage.tsx`. Test: `src/client/route.test.ts`, `src/client/villa/sayings.test.ts`, `tests/e2e/villa.spec.ts`, `tests/e2e/login.spec.ts`.
 
@@ -452,28 +497,29 @@ Also: one person, no people, and two climbers (the first one climbs) work; every
 - `<Portrait look={look} label={string} />`
 
 What it does:
-- **Signed out:** the CLIPBOX towels above the sign-in form, on the app's blue sky with pixel clouds. Nothing from the villa. The join page has the same logo.
+- **Signed out:** the CLIPBOX towels in the middle with all characters around them, on the app's blue sky with pixel clouds. Nothing from the villa. Tapping a character makes it ask "And you are...?" A name field opens, and any name leads to "Hi {typed name}! Prove it." with email and password. A small link "Skip the game" goes straight to the form, which also opens by itself when the characters cannot be loaded.
+- **After signing in:** the tapped look is compared with the friend's own. The right one says "I made it!" in the villa. Another one says "Nice try, but you're not that one."
+- **Opening an invitation:** the same crew with "Find yourself". Another character: "That's not who this link is for. If you can't find yourself, ask for your own link." The right one with another name: "Hmm, I know you by another name. It starts with {hint}." Both right: "There you are!" and the password form. A character with a starter look is shown at once with "Is that you, {name}?" and "That's not me".
 - **Signed in:** the villa. A bubble every 3.2 seconds from somebody on screen. Tapping a character shows their name and a line. A line ending in `!!!` is shouted, in red for a `shouter`. A small arrow marks you. Buttons: "My character", and "Friends" for the owner. "Trips" comes with step 3 and is not shown yet.
 - "See everything" and "Look closer", dragging or swiping on a phone, "Go to the house" and "Go to the pool". Tapping the hot tub shows its sign word in big letters if there is one.
 - **Who's here:** a button opens a list with names and what each is doing.
-- **Joining:** the page shows the friend's character. "That's not me" explains: "This link is for {name}. Please don't use it, and ask for your own."
 - **Loading fails:** the villa without people, a message and "Try again".
 - After every page change, the keyboard focus goes to the new page's heading.
 
-- [ ] **Step 1: Write the failing tests:** unit tests for `route.ts` and `sayings.ts` (own lines come along with the activity's; the tub adds none of its own); browser tests: a visitor sees the logo and the form, none of the made-up names is anywhere in the page, and no villa file was loaded; joining lands in the villa with "My character"; the list names all characters, also those without an account; "That's not me" leaves the link usable; a failed load can be retried; no sideways page scrolling at 360 px.
+- [ ] **Step 1: Write the failing tests:** unit tests for `route.ts` and `sayings.ts` (own lines come along with the activity's; the tub adds none of its own); browser tests: a visitor sees the logo and all characters, none of the made-up names is anywhere in the page or its answers, and no villa file was loaded; any name leads to the form without a word about being right; tapping another character is only mentioned after signing in; an invitation refuses another character and keeps working; characters can be tapped with the keyboard, and each has a label such as "Character 3"; joining lands in the villa with "My character"; the list names all characters, also those without an account; a failed load can be retried; no sideways page scrolling at 360 px.
 - [ ] **Step 2:** Run `npx vitest run --project shared` and `npm run e2e`. Expected: the new tests FAIL.
 - [ ] **Step 3: Implement.** The villa and its pages load with `React.lazy` after signing in. The canvas draws from `requestAnimationFrame`, at most 12 times a second, and stops when the page is hidden. Characters are real buttons over the canvas.
 - [ ] **Step 4:** Run both again. Expected: PASS.
 - [ ] **Step 5: Look at it** at 360, 390 and 1440 px and with text at 200%.
 - [ ] **Step 6: Commit** `feat(villa): open the villa after signing in`
 
-### Task 11: My character
+### Task 12: My character
 
 **Files:** Create `src/client/people/MyCharacterPage.tsx`, `CharacterForm.tsx`, `ChangePassword.tsx`. Modify `App.tsx`, `auth/PasswordFields.tsx`, `messages.ts`. Test: `tests/e2e/my-character.spec.ts`.
 
 **Interfaces**
 - Consumes: `GET` and `PATCH /api/me`, `POST /api/me/password`, `Portrait`, `PasswordFields`, `deriveKey`.
-- Produces: `<CharacterForm person onSave />`, used again in Task 12.
+- Produces: `<CharacterForm person onSave />`, used again in Task 13.
 
 What it does: the portrait, "Name or nickname", "My lines, one on each line" with the hint "End a line with !!! and your character shouts it.", "Save", "Change my password" and "Sign out". The password part asks for "Your password now", then the new one twice with "Suggest one", and afterwards says "Done. Your other devices are signed out." It includes the email as a hidden username, so password managers update the right entry.
 
@@ -483,7 +529,7 @@ What it does: the portrait, "Name or nickname", "My lines, one on each line" wit
 - [ ] **Step 4:** Run `npm run e2e && npm test`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(people): add the my character page`
 
-### Task 12: The Friends page
+### Task 13: The Friends page
 
 **Files:** Create `src/client/people/FriendsPage.tsx`, `FriendRow.tsx`, `InviteForm.tsx`, `NewLink.tsx`. Modify `App.tsx`, `messages.ts`, `README.md`. Test: `tests/e2e/friends.spec.ts`.
 
@@ -504,7 +550,7 @@ What it does:
 - [ ] **Step 4:** Run `npm run e2e && npm test`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(friends): add the friends page`
 
-### Task 13: Review, then online
+### Task 14: Review, then online
 
 **Needs the developer:** their OK to release and to upload the real characters, and a look on their phones.
 
@@ -517,10 +563,10 @@ What it does:
 
 ## Pull requests
 
-1. Tasks 1 to 6: server, backup and character loading.
-2. Tasks 7 to 9: the villa's drawing code.
-3. Tasks 10 to 12: the pages.
-4. Task 13: the online check.
+1. Tasks 1 to 7: server, backup and character loading.
+2. Tasks 8 to 10: the villa's drawing code.
+3. Tasks 11 to 13: the pages.
+4. Task 14: the online check.
 
 ## Not in this plan
 
