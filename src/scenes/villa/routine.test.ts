@@ -40,6 +40,20 @@ describe('VILLA', () => {
     }
   });
 
+  test('test_routines_when_any_round_is_checked_nobody_stands_on_top_of_another', () => {
+    const routines = [...VILLA.routines, VILLA.climberRoutine];
+    for (let round = 0; round < 8; round += 1) {
+      const spots = routines.map((routine) => routine[round]!);
+      const tooClose = spots.flatMap((one, i) =>
+        spots.slice(i + 1).flatMap((other) => {
+          const [a, b] = [VILLA.spots[one]!, VILLA.spots[other]!];
+          return Math.hypot(a.x - b.x, a.y - b.y) < 16 ? [`${round}: ${one} ${other}`] : [];
+        }),
+      );
+      expect(tooClose).toEqual([]);
+    }
+  });
+
   test('test_routines_when_compared_give_everybody_many_things_to_do', () => {
     for (const routine of [...VILLA.routines, VILLA.climberRoutine]) {
       expect(routine).toHaveLength(8);

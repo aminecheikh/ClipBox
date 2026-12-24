@@ -107,11 +107,11 @@ const routines: Layout['routines'] = [
   ['grill', 'table1', 'round2', 'volley2', 'polo3', 'indoors', 'buffet', 'table1'],
   ['round1', 'cat', 'round1', 'tub2', 'grill', 'table2', 'lounger4', 'round1'],
   ['volley1', 'float1', 'table1', 'polo2', 'pergola1', 'tub1', 'board', 'chat3'],
-  ['volley3', 'polo1', 'chat3', 'round1', 'table1', 'lounger4', 'car2', 'duck'],
-  ['pergola1', 'indoors', 'chat4', 'polo1', 'table2', 'grill', 'music', 'lounger1'],
+  ['volley4', 'polo1', 'chat3', 'round1', 'table1', 'lounger4', 'car2', 'duck'],
+  ['pergola1', 'indoors', 'chat4', 'polo1', 'table2', 'grill', 'duck', 'lounger1'],
   ['pergola2', 'lounger2', 'volley2', 'cat', 'float2', 'tub2', 'table1', 'buffet'],
   ['float1', 'polo4', 'lounger4', 'pergola1', 'volley3', 'round1', 'table2', 'car1'],
-  ['seat', 'music', 'board', 'pergola2', 'volley1', 'lounger2', 'tub1', 'polo3'],
+  ['seat', 'polo2', 'board', 'pergola2', 'volley1', 'music', 'tub1', 'polo3'],
   ['car1', 'seat', 'pergola1', 'polo4', 'chat2', 'pergola2', 'float2', 'cat'],
 ];
 
