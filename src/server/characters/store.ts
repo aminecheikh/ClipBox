@@ -1,7 +1,8 @@
 import { starterLook, type Look } from '../../shared/look.ts';
 import { MAX_CHARACTERS, type Profile } from '../../shared/profile.ts';
-import type { Character, Me, Villa } from '../../shared/schemas.ts';
+import type { Character, CrewMember, Invited, Me, Villa } from '../../shared/schemas.ts';
 import { matchNamesStatement, personStatement, type PersonRow } from '../people/store.ts';
+import { shuffled } from './shuffled.ts';
 import { toWords, wordsStatement, type WordsRow } from './words.store.ts';
 
 export type CharacterRow = {
@@ -21,11 +22,16 @@ const isWhose = (whose: Whose) =>
     ? ({ condition: 'person_id = ?1', id: whose.personId } as const)
     : ({ condition: 'id = ?1', id: whose.characterId } as const);
 
+type LookRow = Pick<CharacterRow, 'id' | 'look'>;
+
 /** What is stored was checked when it was saved, so reading it needs no second check. */
+const toLook = ({ id, look }: LookRow): Look =>
+  look === null ? starterLook(id) : (JSON.parse(look) as Look);
+
 export const toCharacter = ({ id, name, look, lines }: CharacterRow): Character => ({
   id,
   name,
-  look: look === null ? starterLook(id) : (JSON.parse(look) as Look),
+  look: toLook({ id, look }),
   lines: JSON.parse(lines) as string[],
 });
 
@@ -165,6 +171,29 @@ function toMe([characters, people]: D1Result[]): Me | null {
 
 export const readMe = async (db: D1Database, personId: string): Promise<Me | null> =>
   toMe(await db.batch(meStatements(db, personId)));
+
+/** Everybody's look for somebody with a link. Reads nothing else, so nothing else can slip out. */
+export async function readCrew(db: D1Database): Promise<CrewMember[]> {
+  const { results } = await db.prepare('SELECT id, look FROM characters').all<LookRow>();
+  return shuffled(results.map((row) => ({ id: row.id, look: toLook(row) })));
+}
+
+/** Everybody's look for visitors, without the ids. */
+export const readLooks = async (db: D1Database): Promise<Look[]> =>
+  (await readCrew(db)).map(({ look }) => look);
+
+/** Who a link is for. A starter look is one nobody can recognise themselves by. */
+export async function readInvited(
+  db: D1Database,
+  personId: string,
+): Promise<{ invited: Invited; role: Me['role']; hasOwnLook: boolean } | null> {
+  const results = await db.batch(meStatements(db, personId));
+  const me = toMe(results);
+  if (!me) return null;
+  const { id, name, email, look, role } = me;
+  const row = results[0]?.results[0] as CharacterRow;
+  return { invited: { characterId: id, name, email, look }, role, hasOwnLook: row.look !== null };
+}
 
 /** Null if the account is gone. Then nothing was saved. */
 export async function saveMe(

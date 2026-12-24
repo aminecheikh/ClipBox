@@ -1,8 +1,7 @@
-import { env } from 'cloudflare:test';
 import { expect, test } from 'vitest';
 import { starterLook, type Look } from '../../src/shared/look.ts';
 import { call, join, whoAmI } from './api.ts';
-import { invite, MAYA, rows } from './helpers.ts';
+import { MAYA, rows } from './helpers.ts';
 
 const NOOR = 'noor@example.test';
 const everything = async () => [
@@ -69,15 +68,4 @@ test('test_saveMe_when_text_has_quotes_stores_it_as_typed', async () => {
   const { cookie } = await join(MAYA);
   const profile = { name: `سلام'); --`, lines: [`"'; ?1 \\ 🦆`] };
   expect((await call('PATCH', '/me', { cookie, body: profile })).data).toMatchObject(profile);
-});
-
-test('test_look_when_link_is_good_shows_the_character', async () => {
-  const token = await invite();
-  const look = { ...starterLook('own'), grin: true };
-  await env.DB.prepare('UPDATE characters SET look = ?').bind(JSON.stringify(look)).run();
-  expect((await call('POST', '/links/look', { body: { token } })).data).toEqual({
-    name: 'Maya',
-    email: MAYA,
-    look,
-  });
 });

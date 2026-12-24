@@ -117,3 +117,14 @@ button.main + .hint {
 .problem:empty {
   margin: 0;
 }
+
+.crew {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+
+.crew button[aria-pressed='true'] {
+  background: var(--sun);
+}

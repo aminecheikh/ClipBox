@@ -1,8 +1,11 @@
 import type { Failure } from '../api.ts';
 
+type Details = { waitSeconds?: number | undefined; hint?: string | undefined };
+
 const SECONDS_PER_MINUTE = 60;
 
-export function messageFor(error: Failure['error'], waitSeconds = 0): string {
+export function messageFor(error: Failure['error'], details: Details = {}): string {
+  const { waitSeconds = 0, hint = '' } = details;
   switch (error) {
     case 'wrong-sign-in':
       return "That email and password don't match. Check both, or ask for a new link.";
@@ -12,6 +15,10 @@ export function messageFor(error: Failure['error'], waitSeconds = 0): string {
     }
     case 'link-expired':
       return 'This link has worn out. Ask whoever sent it for a new one.';
+    case 'not-you':
+      return "That's not who this link is for. If you can't find yourself, ask for your own link.";
+    case 'other-name':
+      return `Hmm, I know you by another name. It starts with ${hint}.`;
     case 'signed-out':
       return 'You were signed out. Sign in again to carry on.';
     case 'full':

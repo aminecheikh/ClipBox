@@ -2,13 +2,15 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import {
   changePasswordInput,
+  claimInput,
   linkInput,
   signInInput,
   useLinkInput,
   type Person,
 } from '../../shared/schemas.ts';
-import { readMe } from '../characters/store.ts';
-import { findPersonByEmail, findPersonById, type PersonRow } from '../people/store.ts';
+import { firstLetter, isSameName } from '../../shared/same-name.ts';
+import { readCrew, readInvited } from '../characters/store.ts';
+import { findPersonByEmail, findPersonById } from '../people/store.ts';
 import { fail, readBody } from '../request-guard.ts';
 import { clearAttemptsStatement, reserveAttempt } from './attempts.store.ts';
 import { findLink, redeemLink } from './links.store.ts';
@@ -26,9 +28,9 @@ const COOKIE_LIFETIME_SECONDS = 365 * 24 * 60 * 60;
 /** Compared when nobody has the email, so the answer takes the same work. No key hashes to this. */
 const NOBODY = { salt: '0'.repeat(32), keyHash: '0'.repeat(64) };
 
-const publicPerson = ({ name, role }: PersonRow): Person => ({ name, role });
+const publicPerson = ({ name, role }: Person): Person => ({ name, role });
 
-async function signInAs(c: Context<App>, person: PersonRow, keyHash: string) {
+async function signInAs(c: Context<App>, person: Person & { id: string }, keyHash: string) {
   const token = await startSession(c.env.DB, { id: person.id, keyHash }, Date.now());
   if (!token) return fail(c, 401, 'wrong-sign-in');
   setCookie(c, COOKIE, token, {
@@ -85,28 +87,53 @@ async function changePassword(c: Context<SignedInApp>) {
   return c.body(null, 204);
 }
 
+/** Null if the link is worn out. */
+async function findInvited(db: D1Database, token: string) {
+  const link = await findLink(db, token, Date.now());
+  const found = link && (await readInvited(db, link.personId));
+  return found && { ...found, personId: link.personId };
+}
+
 export const authRoutes = new Hono<App>()
   .post('/links/look', async (c) => {
     const input = await readBody(c, linkInput);
     if (!input) return fail(c, 400, 'bad-request');
-    const link = await findLink(c.env.DB, input.token, Date.now());
-    const me = link && (await readMe(c.env.DB, link.personId));
-    return me
-      ? c.json({ name: me.name, email: me.email, look: me.look })
-      : fail(c, 410, 'link-expired');
+    const found = await findInvited(c.env.DB, input.token);
+    if (!found) return fail(c, 410, 'link-expired');
+    return c.json(
+      found.hasOwnLook ? { crew: await readCrew(c.env.DB) } : { invited: found.invited },
+    );
+  })
+  .post('/links/claim', async (c) => {
+    const input = await readBody(c, claimInput);
+    if (!input) return fail(c, 400, 'bad-request');
+    const found = await findInvited(c.env.DB, input.token);
+    if (!found) return fail(c, 410, 'link-expired');
+    const { invited } = found;
+    if (invited.characterId !== input.characterId) return fail(c, 409, 'not-you');
+    return isSameName(input.name, invited.name)
+      ? c.json({ invited })
+      : fail(c, 409, 'other-name', { hint: firstLetter(invited.name) });
   })
   .post('/links/use', async (c) => {
     const input = await readBody(c, useLinkInput);
     if (!input) return fail(c, 400, 'bad-request');
     const db = c.env.DB;
-    const link = await findLink(db, input.token, Date.now());
-    const person = link && (await findPersonById(db, link.personId));
-    if (!person) return fail(c, 410, 'link-expired');
+    const found = await findInvited(db, input.token);
+    if (!found) return fail(c, 410, 'link-expired');
+    const { invited, role, personId: id } = found;
+    if (invited.characterId !== input.characterId) return fail(c, 409, 'not-you');
     const salt = newSalt();
     const keyHash = await hashKey(input.key, salt);
-    const now = Date.now();
-    const isRedeemed = await redeemLink(db, { token: input.token, person, salt, keyHash, now });
-    return isRedeemed ? signInAs(c, person, keyHash) : fail(c, 410, 'link-expired');
+    const isRedeemed = await redeemLink(db, {
+      token: input.token,
+      person: { id, email: invited.email },
+      salt,
+      keyHash,
+      now: Date.now(),
+    });
+    if (!isRedeemed) return fail(c, 410, 'link-expired');
+    return signInAs(c, { id, name: invited.name, role }, keyHash);
   })
   .post('/me/password', requireSession, limitSignIns, changePassword)
   .post('/session', limitSignIns, async (c) => {

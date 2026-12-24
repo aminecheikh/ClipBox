@@ -2,7 +2,12 @@ import type { ErrorCode } from '../shared/schemas.ts';
 
 const GIVE_UP_AFTER_MS = 15_000;
 
-export type Failure = { ok: false; error: ErrorCode | 'offline'; waitSeconds?: number };
+export type Failure = {
+  ok: false;
+  error: ErrorCode | 'offline';
+  waitSeconds?: number;
+  hint?: string;
+};
 export type Result<T> = { ok: true; data: T } | Failure;
 
 async function send(method: string, path: string, body: object): Promise<Response> {
@@ -34,6 +39,11 @@ export async function callApi<T>(
   const data = (await res.json().catch(() => null)) as (T & Partial<Failure>) | null;
   if (res.ok && data) return { ok: true, data };
   if (!data?.error) return { ok: false, error: 'server' };
-  const { error, waitSeconds } = data;
-  return { ok: false, error, ...(waitSeconds === undefined ? {} : { waitSeconds }) };
+  const { error, waitSeconds, hint } = data;
+  return {
+    ok: false,
+    error,
+    ...(waitSeconds === undefined ? {} : { waitSeconds }),
+    ...(hint === undefined ? {} : { hint }),
+  };
 }

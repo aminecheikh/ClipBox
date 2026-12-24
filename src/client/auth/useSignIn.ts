@@ -6,7 +6,7 @@ import { messageFor } from './messages.ts';
 
 type SignIn = {
   path: '/session' | '/links/use';
-  proof: { email: string } | { token: string };
+  proof: { email: string } | { token: string; characterId: string };
   email: string;
   password: string;
 };
@@ -34,7 +34,7 @@ export function useSignIn(onSignedIn: (person: Person) => void) {
     const result = await requestSignIn(request).catch(() => BROKEN);
     setIsBusy(false);
     if (result.ok) onSignedIn(result.data.person);
-    else setProblem(messageFor(result.error, result.waitSeconds));
+    else setProblem(messageFor(result.error, result));
   };
 
   return { isBusy, problem, setProblem, signIn };

@@ -4,15 +4,22 @@ import type { Look } from './look.ts';
 import { profileInput } from './profile.ts';
 
 const MAX_EMAIL_LENGTH = 254;
+const MAX_TYPED_NAME = 200;
 
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const key = z.string().regex(/^[0-9a-f]{64}$/);
 const email = z.string().transform(normalizeEmail).pipe(z.email().max(MAX_EMAIL_LENGTH));
 
-export const linkInput = z.strictObject({ token });
-export const useLinkInput = z.strictObject({ token, key });
-export const signInInput = z.strictObject({ email, key });
 export const characterId = z.uuid();
+export const linkInput = z.strictObject({ token });
+/** Any name may be typed. A wrong one gets a hint instead of an error about its length. */
+export const claimInput = z.strictObject({
+  token,
+  characterId,
+  name: z.string().max(MAX_TYPED_NAME),
+});
+export const useLinkInput = z.strictObject({ token, key, characterId });
+export const signInInput = z.strictObject({ email, key });
 export const newFriendInput = z.strictObject({ name: profileInput.shape.name });
 export const accountInput = z.strictObject({ email });
 export const changePasswordInput = z.strictObject({ key, newKey: key });
@@ -21,6 +28,12 @@ export type Person = { name: string; role: 'owner' | 'friend' };
 
 export type Character = { id: string; name: string; look: Look; lines: string[] };
 export type Me = Character & { email: string; role: Person['role'] };
+/** What visitors may know about somebody. */
+export type CrewMember = { id: string; look: Look };
+export type Invited = { characterId: string; name: string; email: string; look: Look };
+/** Nobody can recognise a starter look, so then the link says at once who is invited. */
+export type LinkAnswer = { crew: CrewMember[] } | { invited: Invited };
+
 /** What the owner sees. Somebody who joined stays joined while a new link is open. */
 export type Friend = Character & {
   account: {
@@ -44,6 +57,8 @@ export type ErrorCode =
   | 'wrong-sign-in'
   | 'wait'
   | 'link-expired'
+  | 'not-you'
+  | 'other-name'
   | 'full'
   | 'has-account'
   | 'server';
