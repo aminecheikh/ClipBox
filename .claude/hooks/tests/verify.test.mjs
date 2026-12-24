@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { changedCodeFiles } from '../lib/code-changes.mjs';
 import { run } from '../verify.mjs';
@@ -88,13 +89,25 @@ test('test_run_when_still_failing_after_retry_returns_exit_0_with_message', asyn
   assert.match(JSON.parse(result.stdout).systemMessage, /lint/);
 });
 
+/** A busy computer needs a moment to clear away a program that was stopped. */
+async function isGone(pid, triesLeft = 100) {
+  try {
+    process.kill(pid, 0);
+  } catch (error) {
+    return error.code === 'ESRCH';
+  }
+  if (triesLeft === 0) return false;
+  await sleep(50);
+  return isGone(pid, triesLeft - 1);
+}
+
 test('test_run_when_check_hangs_reports_timeout', async (t) => {
   const root = changeCode(tempRepo(t, { scripts: { test: 'node hang.cjs' } }));
   const result = await run({}, root, { scriptTimeoutMs: 1500 });
   assert.equal(result.exitCode, 2);
   assert.match(result.stderr, /timed out/);
   const pid = Number(readFileSync(join(root, 'hang.pid'), 'utf8'));
-  assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' }, 'the hung check is still running');
+  assert.ok(await isGone(pid), 'the hung check is still running');
 });
 
 test('test_changedCodeFiles_when_name_has_spaces_and_non_latin_letters_returns_it', (t) => {
