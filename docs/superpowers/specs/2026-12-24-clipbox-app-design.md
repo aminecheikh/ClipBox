@@ -3,7 +3,8 @@
 Status: approved by the developer on 2026-12-24, with two changes included below:
 visitors see the characters without names, and trips can get a confirmed date.
 Later that day the developer changed the first one: the villa is only for people who
-are signed in, and all characters are there before anyone has an account. Details for
+are signed in, visitors see the characters around the logo and find themselves, and
+all characters are there before anyone has an account. Details for
 step 2 were added with its plan, `2026-12-24-people-and-villa.md`.
 
 ## Why
@@ -62,15 +63,18 @@ shutting down, needing a card, or offering less.
 
 ### A visitor without an account
 
-The sign-in form with the CLIPBOX towels from the villa as its logo. No villa, no
-characters and no names. The server tells visitors nothing about the group.
+The CLIPBOX towels from the villa as the logo, with all characters around them in a
+random order. No names, no lines and no villa. You tap yourself, type your name, and
+get the email and password form. The page does not say whether the name or character
+is right until the password is checked, so strangers cannot try out names.
 
 ### First visit
 
 1. The owner picks the friend's character, types their email and sends the personal
    link in a private chat.
-2. The friend opens it and sees their own character: "Is that you?" Someone who got
-   the wrong link taps "That's not me" and is told to ask for their own.
+2. The friend opens it and finds themselves among the characters, then types their
+   name. Another character is told that the link is not for them, so a link that
+   reached the wrong person is not used by accident.
 3. They type a password twice, or tap "Suggest one" for four random words.
 4. They land in the villa, signed in on that device.
 
@@ -124,6 +128,7 @@ deleted. Trips the person proposed stay and pass to the owner.
 
 | Action | Who |
 |---|---|
+| See the characters without names | Everyone |
 | See the villa, names, lines, trips and free days | Anyone signed in |
 | Propose, join or leave a trip | Anyone signed in |
 | Mark free days | Only for yourself |
