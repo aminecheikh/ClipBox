@@ -6,21 +6,31 @@ const MAX_AGE_MS = 365 * DAY_MS;
 
 type SessionRow = { personId: string; lastVisitAt: number };
 
-export async function startSession(db: D1Database, personId: string, now: number): Promise<string> {
+/**
+ * Starts a session only if the password that was just checked is still the current one. Otherwise a
+ * sign-in with the old password could outlive a reset that happens at the same moment.
+ */
+export async function startSession(
+  db: D1Database,
+  person: { id: string; keyHash: string },
+  now: number,
+): Promise<string | null> {
   const token = randomToken();
-  await db.batch([
+  const [, started] = await db.batch([
     db
       .prepare(
         'DELETE FROM sessions WHERE person_id = ? AND (last_visit_at <= ? OR created_at <= ?)',
       )
-      .bind(personId, now - MAX_IDLE_MS, now - MAX_AGE_MS),
+      .bind(person.id, now - MAX_IDLE_MS, now - MAX_AGE_MS),
     db
       .prepare(
-        'INSERT INTO sessions (token_hash, person_id, created_at, last_visit_at) VALUES (?, ?, ?, ?)',
+        `INSERT INTO sessions (token_hash, person_id, created_at, last_visit_at)
+         SELECT ?1, id, ?2, ?2 FROM people WHERE id = ?3 AND key_hash = ?4
+         RETURNING person_id`,
       )
-      .bind(await sha256Hex(token), personId, now, now),
+      .bind(await sha256Hex(token), now, person.id, person.keyHash),
   ]);
-  return token;
+  return started?.results.length ? token : null;
 }
 
 /** Notes the visit at most once a day, to stay far below the free plan's writes. */

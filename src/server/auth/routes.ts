@@ -30,8 +30,10 @@ async function readBody<Schema extends z.ZodType>(c: Context, schema: Schema) {
   return schema.safeParse(body).data ?? null;
 }
 
-async function signInAs(c: Context<App>, person: PersonRow) {
-  setCookie(c, COOKIE, await startSession(c.env.DB, person.id, Date.now()), {
+async function signInAs(c: Context<App>, person: PersonRow, keyHash: string) {
+  const token = await startSession(c.env.DB, { id: person.id, keyHash }, Date.now());
+  if (!token) return fail(c, 401, 'wrong-sign-in');
+  setCookie(c, COOKIE, token, {
     prefix: 'host',
     path: '/',
     secure: true,
@@ -72,12 +74,13 @@ export const authRoutes = new Hono<App>()
     const person = link && (await findPersonById(db, link.personId));
     if (!person) return fail(c, 410, 'link-expired');
     const salt = newSalt();
+    const keyHash = await hashKey(input.key, salt);
     await db.batch([
-      savePasswordStatement(db, person.id, salt, await hashKey(input.key, salt)),
+      savePasswordStatement(db, person.id, salt, keyHash),
       endSessionsStatement(db, person.id),
       clearAttemptsStatement(db, await emailHash(person.email)),
     ]);
-    return signInAs(c, person);
+    return signInAs(c, person, keyHash);
   })
   .post('/session', async (c) => {
     const input = await readBody(c, signInInput);
@@ -90,7 +93,7 @@ export const authRoutes = new Hono<App>()
     const isRight = sameHash(keyHash, person?.keyHash ?? NOBODY.keyHash);
     if (!person || !isRight) return fail(c, 401, 'wrong-sign-in');
     await clearAttemptsStatement(db, await emailHash(input.email)).run();
-    return signInAs(c, person);
+    return signInAs(c, person, keyHash);
   })
   .get('/session', async (c) => {
     const session = await currentSession(c);
