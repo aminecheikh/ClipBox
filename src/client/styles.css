@@ -1,0 +1,119 @@
+:root {
+  --sky: #c9eefb;
+  --cream: #fff5dc;
+  --ink: #2b2145;
+  --sun: #ffd04a;
+  --alarm: #a3162d;
+  color: var(--ink);
+  background: var(--sky);
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  width: min(100% - 24px, 28rem);
+  margin: clamp(1rem, 8vh, 6rem) auto;
+  padding: clamp(16px, 6vw, 28px);
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: min(1.75rem, 11vw);
+  line-height: 1.2;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 1rem;
+  font-weight: bold;
+}
+
+input,
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+}
+
+input {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  background: white;
+}
+
+input:read-only {
+  background: transparent;
+}
+
+button {
+  background: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button.main {
+  width: 100%;
+  background: var(--sun);
+}
+
+button:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+a {
+  display: inline-block;
+  padding: 0.5rem 0;
+  color: inherit;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.hint {
+  font-size: 1rem;
+}
+
+button.main + .hint {
+  margin-top: 1rem;
+}
+
+.problem {
+  color: var(--alarm);
+  font-weight: bold;
+}
+
+.problem:empty {
+  margin: 0;
+}
