@@ -1,6 +1,7 @@
 import { useState, type ReactNode, type SubmitEvent } from 'react';
 import { normalizeEmail } from '../../shared/email.ts';
 import type { Person } from '../../shared/schemas.ts';
+import { CurrentPassword } from './CurrentPassword.tsx';
 import { FormEnd } from './FormEnd.tsx';
 import { useSignIn } from './useSignIn.ts';
 
@@ -35,15 +36,7 @@ export function SignInForm({ onSignedIn, children }: Props) {
           onChange={(event) => setEmail(event.target.value)}
         />
       </label>
-      <label>
-        Password
-        <input
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-      </label>
+      <CurrentPassword value={password} onChange={setPassword} />
       <FormEnd isBusy={isBusy} problem={problem} />
       <p className="hint">
         Forgot it, or never picked one? Ask whoever invited you for a new link.
