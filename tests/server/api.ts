@@ -1,5 +1,5 @@
 import { SELF } from 'cloudflare:test';
-import { invite } from './helpers.ts';
+import { characterOf, invite } from './helpers.ts';
 
 export const SITE = 'https://clipbox.test';
 export const KEY = 'ab'.repeat(32);
@@ -29,8 +29,9 @@ export async function call(method: string, path: string, { body, cookie, headers
   };
 }
 
-export const useLink = (token: string, key = KEY) =>
-  call('POST', '/links/use', { body: { token, key } });
+/** Uses the link as the character it was made for. */
+export const useLink = async (token: string, key = KEY) =>
+  call('POST', '/links/use', { body: { token, key, characterId: await characterOf(token) } });
 
 export const signIn = (email: string, key = KEY) =>
   call('POST', '/session', { body: { email, key } });

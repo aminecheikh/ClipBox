@@ -7,8 +7,9 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'istanbul',
-      include: ['src/**/*.ts', 'scripts/invite-sql.ts'],
-      exclude: ['**/*.d.ts', '**/*.test.ts'],
+      include: ['src/**/*.ts', 'scripts/*-sql.ts'],
+      // Drawing is checked by eye. The scene's own tests still run.
+      exclude: ['**/*.d.ts', '**/*.test.ts', 'src/scenes/**'],
       thresholds: { lines: MINIMUM, functions: MINIMUM, branches: MINIMUM, statements: MINIMUM },
     },
     projects: [

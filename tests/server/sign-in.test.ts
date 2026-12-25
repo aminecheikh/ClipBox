@@ -76,5 +76,5 @@ test('test_requireSession_when_signed_out_returns_401', async () => {
   const inside = await app.request('/secret', { headers: { Cookie: cookie ?? '' } }, env);
   expect(await inside.json()).toEqual({ personId: expect.any(String) as string });
   const outside = await app.request('/secret', {}, env);
-  expect([outside.status, await outside.json()]).toEqual([401, { error: 'forbidden' }]);
+  expect([outside.status, await outside.json()]).toEqual([401, { error: 'signed-out' }]);
 });

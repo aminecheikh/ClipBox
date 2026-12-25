@@ -46,11 +46,36 @@ test('test_join_when_link_was_used_says_it_is_worn_out', async ({ page }) => {
   );
 });
 
-test('test_join_when_already_signed_in_opens_the_app_from_the_old_link', async ({ page }) => {
-  const { link } = await join(page);
+async function reopen(page: Page, link: string) {
   await page.goto('about:blank');
   await page.goto(link);
+  await expect(page.getByRole('heading', { name: "You're in as Maya" })).toBeVisible();
+}
+
+test('test_join_when_old_link_is_opened_again_says_who_is_signed_in', async ({ page }) => {
+  const { link } = await join(page);
+  await reopen(page, link);
+  await page.getByRole('button', { name: 'Open ClipBox' }).click();
   await expect(hello(page)).toBeVisible();
+});
+
+test('test_join_when_signed_in_person_is_someone_else_signs_out_and_explains', async ({ page }) => {
+  const { link } = await join(page);
+  await reopen(page, link);
+  await page.getByRole('button', { name: "That's not me" }).click();
+  await expect(page.getByRole('alert')).toContainText('This link has worn out');
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+});
+
+test('test_join_when_signed_in_as_someone_else_still_asks_who_and_for_a_password', async ({
+  page,
+}) => {
+  await join(page);
+  const other = await takeInvite();
+  await openLink(page, other.link);
+  await expect(page.getByLabel('Email')).toHaveValue(other.email);
+  await expect(page.getByRole('heading', { name: 'Pick a password' })).toBeVisible();
 });
 
 test('test_join_when_the_answer_gets_lost_works_on_the_next_try', async ({ page }) => {

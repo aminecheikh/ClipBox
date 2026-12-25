@@ -43,6 +43,15 @@ test('test_callApi_when_server_refuses_returns_its_code', async () => {
   });
 });
 
+test('test_callApi_when_name_is_another_one_returns_the_hint', async () => {
+  answer('{"error":"other-name","hint":"N"}', 409);
+  expect(await callApi('POST', '/links/claim', {})).toEqual({
+    ok: false,
+    error: 'other-name',
+    hint: 'N',
+  });
+});
+
 test.each([
   ['an HTML error page', '<h1>Oops</h1>', 502],
   ['JSON without a code', '{}', 500],

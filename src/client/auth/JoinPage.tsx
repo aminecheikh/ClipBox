@@ -1,46 +1,90 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
-import type { Person } from '../../shared/schemas.ts';
+import type { Invited, LinkAnswer, Person } from '../../shared/schemas.ts';
 import { callApi, type Result } from '../api.ts';
+import { FindYourself } from './FindYourself.tsx';
 import { FormEnd } from './FormEnd.tsx';
 import { messageFor } from './messages.ts';
 import { newPasswordProblem, PasswordFields } from './PasswordFields.tsx';
 import { useSignIn } from './useSignIn.ts';
 
-type Invited = { name: string; email: string };
 type Props = { token: string; onSignedIn: (person: Person) => void };
 
-/** Friends tap their old link again to open the app. If they are signed in, let them in. */
+/** Friends tap their old link again to open the app, so also find out who is signed in here. */
 async function openInvitation(token: string) {
-  const invitation = await callApi<Invited>('POST', '/links/look', { token });
+  const invitation = await callApi<LinkAnswer>('POST', '/links/look', { token });
   if (invitation.ok) return { invitation, person: null };
   const session = await callApi<{ person: Person | null }>('GET', '/session');
   return { invitation, person: session.ok ? session.data.person : null };
 }
 
 export function JoinPage({ token, onSignedIn }: Props) {
-  const [invited, setInvited] = useState<Result<Invited> | null>(null);
-  const [isConfirmed, setIsConfirmed] = useState(false);
+  const [invitation, setInvitation] = useState<Result<LinkAnswer> | null>(null);
+  const [signedIn, setSignedIn] = useState<Person | null>(null);
+  const [confirmed, setConfirmed] = useState<Invited | null>(null);
 
   useEffect(() => {
     let isCurrent = true;
-    void openInvitation(token).then(({ person, invitation }) => {
+    void openInvitation(token).then((opened) => {
       if (!isCurrent) return;
-      if (person) onSignedIn(person);
-      else setInvited(invitation);
+      setSignedIn(opened.person);
+      setInvitation(opened.invitation);
     });
     return () => {
       isCurrent = false;
     };
-  }, [token, onSignedIn]);
+  }, [token]);
 
-  if (!invited) return <p>Finding your invitation...</p>;
-  if (!invited.ok) return <BadLink error={invited.error} />;
-  if (isConfirmed) return <PickPassword token={token} {...invited.data} onSignedIn={onSignedIn} />;
+  if (!invitation) return <p>Finding your invitation...</p>;
+  if (signedIn) {
+    return (
+      <AlreadyIn
+        person={signedIn}
+        onOpen={() => onSignedIn(signedIn)}
+        onSignedOut={() => setSignedIn(null)}
+      />
+    );
+  }
+  if (!invitation.ok) return <BadLink error={invitation.error} />;
+  if (confirmed) return <PickPassword token={token} {...confirmed} onSignedIn={onSignedIn} />;
+  const answer = invitation.data;
+  if ('crew' in answer) {
+    return <FindYourself token={token} crew={answer.crew} onFound={setConfirmed} />;
+  }
   return (
     <>
-      <h1>Is that you, {invited.data.name}?</h1>
-      <button type="button" className="main" onClick={() => setIsConfirmed(true)}>
+      <h1>Is that you, {answer.invited.name}?</h1>
+      <button type="button" className="main" onClick={() => setConfirmed(answer.invited)}>
         That's me
+      </button>
+    </>
+  );
+}
+
+type AlreadyInProps = { person: Person; onOpen: () => void; onSignedOut: () => void };
+
+/** Says who is signed in, because the link may have been used by somebody else on this device. */
+function AlreadyIn({ person, onOpen, onSignedOut }: AlreadyInProps) {
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const signOut = async () => {
+    const result = await callApi('DELETE', '/session');
+    if (result.ok) onSignedOut();
+    else setProblem(messageFor(result.error));
+  };
+
+  return (
+    <>
+      <h1>You're in as {person.name}</h1>
+      <p>This link was used before, and this device is already signed in.</p>
+      <p role="alert" className="problem">
+        {problem}
+      </p>
+      <button type="button" className="main" onClick={onOpen}>
+        Open ClipBox
+      </button>
+      <p className="hint">Not {person.name}, or never picked a password?</p>
+      <button type="button" onClick={() => void signOut()}>
+        That's not me
       </button>
     </>
   );
@@ -63,7 +107,7 @@ function BadLink({ error }: { error: Parameters<typeof messageFor>[0] }) {
   );
 }
 
-function PickPassword({ token, name, email, onSignedIn }: Invited & Props) {
+function PickPassword({ token, characterId, name, email, onSignedIn }: Invited & Props) {
   const [value, setValue] = useState({ password: '', repeated: '' });
   const { isBusy, problem, setProblem, signIn } = useSignIn(onSignedIn);
 
@@ -71,7 +115,8 @@ function PickPassword({ token, name, email, onSignedIn }: Invited & Props) {
     event.preventDefault();
     const wrong = newPasswordProblem(value);
     if (wrong) return setProblem(wrong);
-    void signIn({ path: '/links/use', proof: { token }, email, password: value.password });
+    const proof = { token, characterId };
+    void signIn({ path: '/links/use', proof, email, password: value.password });
   };
 
   return (

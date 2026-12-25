@@ -39,7 +39,9 @@ export function SignInPage({ onSignedIn }: { onSignedIn: (person: Person) => voi
         />
       </label>
       <FormEnd isBusy={isBusy} problem={problem} />
-      <p className="hint">Forgot it? Ask whoever invited you for a new link.</p>
+      <p className="hint">
+        Forgot it, or never picked one? Ask whoever invited you for a new link.
+      </p>
     </form>
   );
 }

@@ -4,6 +4,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_IDLE_MS = 90 * DAY_MS;
 const MAX_AGE_MS = 365 * DAY_MS;
 
+export type Session = { personId: string; tokenHash: string };
 type SessionRow = { personId: string; lastVisitAt: number };
 
 /**
@@ -38,7 +39,7 @@ export async function readSession(
   db: D1Database,
   token: string,
   now: number,
-): Promise<{ personId: string } | null> {
+): Promise<Session | null> {
   const tokenHash = await sha256Hex(token);
   const session = await db
     .prepare(
@@ -54,7 +55,7 @@ export async function readSession(
       .bind(now, tokenHash)
       .run();
   }
-  return { personId: session.personId };
+  return { personId: session.personId, tokenHash };
 }
 
 export async function endSession(db: D1Database, token: string): Promise<void> {

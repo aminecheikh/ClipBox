@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, expect, test } from 'vitest';
+import { sha256Hex } from '../../src/server/auth/secrets.ts';
 import { endSession, readSession, startSession } from '../../src/server/auth/sessions.store.ts';
 import { findPersonByEmail } from '../../src/server/people/store.ts';
 import { MAYA, invite, rows, setPassword } from './helpers.ts';
@@ -27,15 +28,24 @@ const lastVisits = () => rows<{ last_visit_at: number }>('SELECT last_visit_at F
 test('test_readSession_when_not_visited_ends_after_90_days', async () => {
   const token = await start(NOW);
   expect(await readSession(env.DB, token, NOW + 91 * DAY)).toBeNull();
-  expect(await readSession(env.DB, token, NOW + 89 * DAY)).toEqual({ personId });
+  expect(await readSession(env.DB, token, NOW + 89 * DAY)).toEqual({
+    personId,
+    tokenHash: await sha256Hex(token),
+  });
 });
 
 test('test_readSession_when_visited_often_still_ends_after_a_year', async () => {
   const token = await start(NOW);
   for (let day = 30; day <= 360; day += 30) {
-    expect(await readSession(env.DB, token, NOW + day * DAY)).toEqual({ personId });
+    expect(await readSession(env.DB, token, NOW + day * DAY)).toEqual({
+      personId,
+      tokenHash: await sha256Hex(token),
+    });
   }
-  expect(await readSession(env.DB, token, NOW + 364 * DAY)).toEqual({ personId });
+  expect(await readSession(env.DB, token, NOW + 364 * DAY)).toEqual({
+    personId,
+    tokenHash: await sha256Hex(token),
+  });
   expect(await readSession(env.DB, token, NOW + 366 * DAY)).toBeNull();
 });
 
@@ -64,7 +74,10 @@ test('test_endSession_when_called_ends_only_that_one', async () => {
   const laptop = await start(NOW);
   await endSession(env.DB, phone);
   expect(await readSession(env.DB, phone, NOW)).toBeNull();
-  expect(await readSession(env.DB, laptop, NOW)).toEqual({ personId });
+  expect(await readSession(env.DB, laptop, NOW)).toEqual({
+    personId,
+    tokenHash: await sha256Hex(laptop),
+  });
 });
 
 test('test_startSession_when_password_changed_meanwhile_starts_nothing', async () => {

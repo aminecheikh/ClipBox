@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline/promises';
 import { deriveKey } from '../src/shared/key.ts';
+import type { LinkAnswer } from '../src/shared/schemas.ts';
 
 /** Stays below the limit of 10 sign-ins a minute in wrangler.jsonc. */
 const SIGN_INS = 8;
@@ -29,10 +30,12 @@ async function askForLink(): Promise<URL> {
 async function join(call: ReturnType<typeof createCaller>, token: string) {
   const invited = await call('/links/look', { token });
   if (!invited.ok) throw new Error(`The link does not work (${invited.status}).`);
-  const { email } = (await invited.json()) as { email: string };
+  const answer = (await invited.json()) as LinkAnswer;
+  if (!('invited' in answer)) throw new Error('Only use a person made with npm run invite.');
+  const { email, characterId } = answer.invited;
   if (!email.endsWith('@example.test')) throw new Error('Only use a made-up @example.test person.');
   const key = await deriveKey(randomUUID(), email);
-  const joined = await call('/links/use', { token, key });
+  const joined = await call('/links/use', { token, key, characterId });
   if (!joined.ok) throw new Error(`Joining failed (${joined.status}).`);
   return { email, key };
 }
