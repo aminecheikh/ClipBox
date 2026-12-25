@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from 'react';
 import { deriveKey } from '../../shared/key.ts';
 import type { Failure } from '../api.ts';
+import { CurrentPassword } from '../auth/CurrentPassword.tsx';
 import { messageFor } from '../auth/messages.ts';
 import { newPasswordProblem, PasswordFields } from '../auth/PasswordFields.tsx';
 import { Dialog } from '../Dialog.tsx';
@@ -59,16 +60,13 @@ export function ChangePassword({ email, onDone, onClose }: Props) {
           value={email}
           readOnly
         />
-        <label>
-          Your password now
-          <input
-            data-first
-            type="password"
-            autoComplete="current-password"
-            value={current}
-            onChange={(event) => setCurrent(event.target.value)}
-          />
-        </label>
+        <CurrentPassword
+          label="Your password now"
+          what="old password"
+          isFirst
+          value={current}
+          onChange={setCurrent}
+        />
         <PasswordFields label="New password" value={value} onChange={setValue} />
         <p role="alert" className="problem">
           {form.problem}

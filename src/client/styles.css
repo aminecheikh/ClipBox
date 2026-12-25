@@ -91,6 +91,14 @@ button:active {
   translate: 0 2px;
 }
 
+/* Fills the gap a pressed button leaves above it, or a press on its top edge gets lost. */
+button:active::before {
+  position: absolute;
+  inset: -5px -3px auto;
+  height: 5px;
+  content: '';
+}
+
 button:disabled {
   cursor: progress;
   opacity: 0.75;

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { passwordProblem, suggestPassword, type PasswordProblem } from '../../shared/password.ts';
+import { passwordType, ShowButton } from './ShowButton.tsx';
 import { WORDS } from './words.ts';
 
 export type NewPassword = { password: string; repeated: string };
@@ -31,7 +32,7 @@ type Props = {
 export function PasswordFields({ label = 'Password', value, onChange }: Props) {
   const [isVisible, setIsVisible] = useState(false);
   const [isSuggested, setIsSuggested] = useState(false);
-  const field = { ...NEW_PASSWORD, type: isVisible ? 'text' : 'password' };
+  const field = { ...NEW_PASSWORD, type: passwordType(isVisible) };
 
   const change = (next: NewPassword) => {
     setIsSuggested(false);
@@ -72,9 +73,7 @@ export function PasswordFields({ label = 'Password', value, onChange }: Props) {
         <button type="button" onClick={suggest}>
           Suggest one
         </button>
-        <button type="button" onClick={() => setIsVisible(!isVisible)}>
-          {isVisible ? 'Hide password' : 'Show password'}
-        </button>
+        <ShowButton what={label.toLowerCase()} isVisible={isVisible} onChange={setIsVisible} />
       </div>
     </>
   );
