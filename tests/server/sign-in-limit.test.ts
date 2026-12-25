@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { networkOf } from '../../src/server/auth/sign-in-limit.ts';
-import { call, join, KEY } from './api.ts';
+import { call, join, KEY, OTHER_KEY } from './api.ts';
 import { MAYA, rows } from './helpers.ts';
 
 const signInFrom = (address: string, email: string) =>
@@ -32,4 +32,13 @@ test.each([
   ['::1', '0:0:0:0'],
 ])('test_networkOf_when_address_is_%s_returns_%s', (address, network) => {
   expect(networkOf(address)).toBe(network);
+});
+
+test('test_changePassword_when_one_network_tries_too_often_waits', async () => {
+  const { cookie } = await join();
+  const headers = { 'CF-Connecting-IP': '192.0.2.4' };
+  for (let i = 0; i < 10; i += 1) await signInFrom('192.0.2.4', `made-up-${i}@example.test`);
+  const body = { key: KEY, newKey: OTHER_KEY };
+  const { status, data } = await call('POST', '/me/password', { cookie, headers, body });
+  expect([status, data]).toEqual([429, { error: 'wait', waitSeconds: 60 }]);
 });

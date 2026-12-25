@@ -1,65 +1,87 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import type { Look } from '../shared/look.ts';
 import type { Person } from '../shared/schemas.ts';
-import { callApi, type Result } from './api.ts';
-import { HelloPage } from './auth/HelloPage.tsx';
+import { callApi, type Failure, type Result } from './api.ts';
 import { JoinPage } from './auth/JoinPage.tsx';
 import { messageFor } from './auth/messages.ts';
 import { SignInPage } from './auth/SignInPage.tsx';
+import { PageBoundary } from './PageBoundary.tsx';
+import { onRouteChange, readRoute, useRoute } from './route.ts';
+import { SignedIn } from './SignedIn.tsx';
+import { Sky } from './Sky.tsx';
 
-type Session = { person: Person | null };
+type Visitor = { person: Person | null };
 
-function onHashChange(notify: () => void) {
-  window.addEventListener('hashchange', notify);
-  return () => window.removeEventListener('hashchange', notify);
+const readInviteToken = () => (readRoute() === 'join' ? window.location.hash.slice(1) : null);
+
+/** Safari does not focus a button that is clicked, so a window could not give the focus back. */
+function focusClickedButton({ target }: { target: EventTarget }) {
+  if (target instanceof Element) target.closest('button')?.focus({ preventScroll: true });
 }
-
-const readInviteToken = () =>
-  window.location.pathname === '/join' ? window.location.hash.slice(1) : null;
 
 export function App() {
-  const linkToken = useSyncExternalStore(onHashChange, readInviteToken);
-  const [joined, setJoined] = useState<Person | null>(null);
+  const [route, goTo] = useRoute();
+  const linkToken = useSyncExternalStore(onRouteChange, readInviteToken);
+  const [visitor, setVisitor] = useState<Result<Visitor> | null>(null);
+  /** Who they tapped on the way in. The villa greets them once. */
+  const [tapped, setTapped] = useState<Look | null>(null);
 
-  const finishJoining = useCallback((person: Person) => {
-    window.history.replaceState(null, '', '/');
-    setJoined(person);
+  const load = useCallback(() => {
+    setVisitor(null);
+    void callApi<Visitor>('GET', '/session').then(setVisitor);
   }, []);
+  const isJoining = linkToken !== null;
+  const isUnknown = visitor === null;
+  useEffect(() => {
+    if (!isJoining && isUnknown) load();
+  }, [isJoining, isUnknown, load]);
+
+  const show = (person: Person | null, look: Look | null = null) => {
+    setVisitor({ ok: true, data: { person } });
+    setTapped(look);
+  };
+  const finishJoining = (person: Person, look: Look | null) => {
+    show(person, look);
+    goTo('villa');
+  };
+
+  const page = () => {
+    if (isJoining) return <JoinPage key={linkToken} token={linkToken} onSignedIn={finishJoining} />;
+    if (!visitor) return <p className="plank notice">One moment...</p>;
+    if (!visitor.ok) return <NoAnswer error={visitor.error} onTryAgain={load} />;
+    const { person } = visitor.data;
+    if (!person) return <SignInPage onSignedIn={show} />;
+    return (
+      <SignedIn
+        person={person}
+        route={route}
+        tapped={tapped}
+        onGreeted={() => setTapped(null)}
+        onSignedInAgain={show}
+        onSignedOut={() => {
+          show(null);
+          goTo('villa');
+        }}
+      />
+    );
+  };
 
   return (
-    <main>
-      {linkToken !== null && !joined ? (
-        <JoinPage key={linkToken} token={linkToken} onSignedIn={finishJoining} />
-      ) : (
-        <Home joined={joined} />
-      )}
-    </main>
+    <div onClickCapture={focusClickedButton}>
+      <Sky />
+      <PageBoundary>{page()}</PageBoundary>
+    </div>
   );
 }
 
-function Home({ joined }: { joined: Person | null }) {
-  const [session, setSession] = useState<Result<Session> | null>(
-    joined && { ok: true, data: { person: joined } },
+function NoAnswer({ error, onTryAgain }: { error: Failure['error']; onTryAgain: () => void }) {
+  return (
+    <main className="box">
+      <h1>ClipBox</h1>
+      <p role="alert">{messageFor(error)}</p>
+      <button type="button" className="main" onClick={onTryAgain}>
+        Try again
+      </button>
+    </main>
   );
-  const show = (person: Person | null) => setSession({ ok: true, data: { person } });
-  const load = useCallback(() => callApi<Session>('GET', '/session').then(setSession), []);
-
-  useEffect(() => {
-    if (!joined) void load();
-  }, [joined, load]);
-
-  if (!session) return <p>One moment...</p>;
-  if (!session.ok) {
-    return (
-      <>
-        <h1>ClipBox</h1>
-        <p role="alert">{messageFor(session.error)}</p>
-        <button type="button" className="main" onClick={() => void load()}>
-          Try again
-        </button>
-      </>
-    );
-  }
-  const { person } = session.data;
-  if (person) return <HelloPage person={person} onSignedOut={() => show(null)} />;
-  return <SignInPage onSignedIn={show} />;
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { callApi } from './api.ts';
+import { callApi, keepGood, type Result } from './api.ts';
 
 const fetchMock = vi.fn<typeof fetch>();
 const answer = (body: string | null, status: number) =>
@@ -79,4 +79,15 @@ test('test_callApi_when_nothing_comes_back_gives_up_after_15_seconds', async () 
   expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
   await vi.advanceTimersByTimeAsync(200);
   expect(await result).toEqual({ ok: false, error: 'offline' });
+});
+
+test('test_keepGood_when_a_later_try_fails_keeps_what_was_there', () => {
+  const good: Result<string> = { ok: true, data: 'old' };
+  const newer: Result<string> = { ok: true, data: 'new' };
+  const bad: Result<string> = { ok: false, error: 'offline' };
+  expect(keepGood(good, bad)).toBe(good);
+  expect(keepGood(good, null)).toBe(good);
+  expect(keepGood(good, newer)).toBe(newer);
+  expect(keepGood(bad, null)).toBeNull();
+  expect(keepGood(null, bad)).toBe(bad);
 });

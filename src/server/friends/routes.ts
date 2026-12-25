@@ -37,9 +37,9 @@ export const friendRoutes = new Hono<SignedInApp>()
   .post('/:id/account', async (c) => {
     const input = await readBody(c, accountInput);
     if (!input) return fail(c, 400, 'bad-request');
-    const given = await giveAccount(c.env.DB, c.req.param('id'), input.email, Date.now());
+    const given = await giveAccount(c.env.DB, c.req.param('id'), input, Date.now());
     if (typeof given === 'string') return refuse(c, given);
-    return c.json(given, given.token ? 201 : 200);
+    return c.json(given, 'token' in given && given.token ? 201 : 200);
   })
   .delete('/:id/account', async (c) => {
     const refusal = await removeAccount(c.env.DB, c.req.param('id'));

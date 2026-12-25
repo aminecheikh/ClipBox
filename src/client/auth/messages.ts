@@ -19,12 +19,18 @@ export function messageFor(error: Failure['error'], details: Details = {}): stri
       return "That's not who this link is for. If you can't find yourself, ask for your own link.";
     case 'other-name':
       return `Hmm, I know you by another name. It starts with ${hint}.`;
+    case 'other-character':
+      return 'This page is about another character now. Copy your text if you want to keep it, then go back to the villa and open My character again.';
     case 'signed-out':
       return 'You were signed out. Sign in again to carry on.';
     case 'full':
       return 'The villa is full. Nobody else fits in for now.';
     case 'has-account':
       return 'This character already has an account.';
+    case 'not-found':
+      return "That character isn't here any more.";
+    case 'forbidden':
+      return 'Only the owner of the villa can do that.';
     case 'bad-request':
       return "That email doesn't look right. Check it and try again.";
     case 'offline':

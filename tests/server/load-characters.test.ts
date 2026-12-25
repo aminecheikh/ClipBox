@@ -40,7 +40,7 @@ test('test_load_when_repeated_updates_only_looks_and_the_sign', async () => {
     env.DB.prepare('UPDATE characters SET person_id = (SELECT id FROM people)'),
   ]);
   const profile = { name: 'Captain', lines: ['ahoy'] };
-  await call('PATCH', '/me', { cookie, body: profile });
+  await call('PATCH', '/me', { cookie, body: { id: ID, ...profile } });
   const look: Look = { ...noor.look, habit: 'climber' };
   await load({ characters: [{ ...noor, name: 'Nora', look }, zoe], words: { tub: 'BUBBLES' } });
   expect((await call('GET', '/villa', { cookie })).data).toEqual({

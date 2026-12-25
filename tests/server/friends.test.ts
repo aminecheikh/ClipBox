@@ -19,7 +19,8 @@ let owner: string | null = null;
 /** A request by the owner. */
 const ask = (method: string, path: string, body?: unknown) =>
   call(method, `/friends${path}`, { cookie: owner, body });
-const giveAccount = (id: string, email: string) => ask('POST', `/${id}/account`, { email });
+const giveAccount = (id: string, email: string, from?: string) =>
+  ask('POST', `/${id}/account`, { email, from });
 const tokenOf = ({ data }: { data: unknown }) => (data as { token: string }).token;
 const count = async (table: 'characters' | 'people' | 'links') =>
   (await rows<{ count: number }>(`SELECT count(*) AS count FROM ${table}`))[0]?.count;
@@ -184,7 +185,7 @@ test('test_giveAccount_when_done_stores_only_the_hash_of_the_token', async () =>
 });
 
 test('test_giveAccount_when_email_is_known_moves_the_account', async () => {
-  const moved = await giveAccount(ID, OWNER.email);
+  const moved = await giveAccount(ID, OWNER.email, await ownCharacter());
   expect([moved.status, moved.data]).toEqual([200, { token: null }]);
   expect((await call('GET', '/me', { cookie: owner })).data).toMatchObject({
     id: ID,
@@ -195,10 +196,31 @@ test('test_giveAccount_when_email_is_known_moves_the_account', async () => {
   expect(await count('characters')).toBe(1);
 });
 
+test('test_giveAccount_when_email_is_known_first_says_what_would_be_lost', async () => {
+  const own = await ownCharacter();
+  await ask('PATCH', `/${own}`, { name: 'Ola', lines: ['my towel'] });
+  const known = { id: own, name: 'Ola', lines: ['my towel'], hasOwnLook: false };
+  for (const from of [undefined, OTHER_ID]) {
+    const { status, data } = await giveAccount(ID, OWNER.email, from);
+    expect([status, data]).toEqual([200, { known }]);
+  }
+  expect([await accountOf(ID), await accountOf(own)]).toEqual([null, OWNER.email]);
+  expect((await friendsById())[own]).toMatchObject({ name: 'Ola', lines: ['my towel'] });
+});
+
+test('test_giveAccount_when_the_known_one_has_a_look_says_it_would_stay', async () => {
+  await addCharacter(OTHER_ID, 'Zoë', starterLook('z'));
+  await giveAccount(ID, NOOR);
+  expect((await giveAccount(OTHER_ID, NOOR)).data).toEqual({
+    known: { id: ID, name: 'Noor', lines: [], hasOwnLook: true },
+  });
+  expect([await accountOf(ID), await accountOf(OTHER_ID)]).toEqual([NOOR, null]);
+});
+
 test('test_giveAccount_when_the_old_character_has_a_look_it_stays_and_waits', async () => {
   await addCharacter(OTHER_ID, 'Zoë', starterLook('z'));
   await giveAccount(ID, NOOR);
-  expect((await giveAccount(OTHER_ID, NOOR)).data).toEqual({ token: null });
+  expect((await giveAccount(OTHER_ID, NOOR, ID)).data).toEqual({ token: null });
   expect([await accountOf(ID), await accountOf(OTHER_ID)]).toEqual([null, NOOR]);
   expect((await friendsById())[ID]).toMatchObject({ name: 'Noor', account: null });
 });
@@ -232,7 +254,7 @@ test('test_giveAccount_when_one_email_goes_to_two_characters_at_once_gets_one', 
 test('test_giveAccount_when_account_is_removed_at_once_leaves_nobody_without_a_character', async () => {
   await addCharacter(OTHER_ID, 'Zoë', starterLook('z'));
   await giveAccount(ID, NOOR);
-  await Promise.all([giveAccount(OTHER_ID, NOOR), ask('DELETE', `/${ID}/account`)]);
+  await Promise.all([giveAccount(OTHER_ID, NOOR, ID), ask('DELETE', `/${ID}/account`)]);
   expect(await count('characters')).toBe(3);
   await expectOneCharacterEach();
 });

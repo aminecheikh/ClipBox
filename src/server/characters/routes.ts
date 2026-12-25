@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { profileInput } from '../../shared/profile.ts';
+import { saveMeInput } from '../../shared/schemas.ts';
 import { requireSession, type SignedInApp } from '../auth/routes.ts';
 import { fail, readBody } from '../request-guard.ts';
 import { readLooks, readMe, readVilla, saveMe } from './store.ts';
@@ -15,8 +15,10 @@ export const characterRoutes = new Hono<SignedInApp>()
     return me ? c.json(me) : fail(c, 401, 'signed-out');
   })
   .patch('/me', requireSession, async (c) => {
-    const profile = await readBody(c, profileInput);
-    if (!profile) return fail(c, 400, 'bad-request');
-    const me = await saveMe(c.env.DB, c.var.personId, profile);
+    const input = await readBody(c, saveMeInput);
+    if (!input) return fail(c, 400, 'bad-request');
+    const { id, ...profile } = input;
+    const me = await saveMe(c.env.DB, c.var.personId, id, profile);
+    if (me === 'other-character') return fail(c, 409, me);
     return me ? c.json(me) : fail(c, 401, 'signed-out');
   });

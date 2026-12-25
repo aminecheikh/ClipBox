@@ -152,3 +152,14 @@ test.each([
   const { status, data } = await call('POST', path, { body: { token, ...body } });
   expect([status, data]).toEqual([400, { error: 'bad-request' }]);
 });
+
+test('test_crew_when_somebody_has_a_habit_keeps_it_private', async () => {
+  const token = await inviteNoor();
+  const dressed = JSON.stringify({ ...LOOK, habit: 'shouter' });
+  await env.DB.prepare('UPDATE characters SET look = ? WHERE id = ?').bind(dressed, ID).run();
+  const visitor = (await call('GET', '/crew')).data as { looks: Look[] };
+  expect(visitor.looks).toContainEqual(LOOK);
+  expect(crewOf(await look(token))).toContainEqual({ id: ID, look: LOOK });
+  const answers = [visitor, (await look(token)).data, (await claim(token, OTHER_ID, 'Noor')).data];
+  expect(JSON.stringify(answers)).not.toMatch(/habit|shouter/);
+});

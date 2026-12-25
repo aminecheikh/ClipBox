@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs, promisify } from 'node:util';
-import { NAME_LENGTH, profileInput } from '../src/shared/profile.ts';
+import { NAME_LENGTH } from '../src/shared/limits.ts';
+import { profileInput } from '../src/shared/profile.ts';
 import { signInInput } from '../src/shared/schemas.ts';
 import { buildInvite } from './invite-sql.ts';
 

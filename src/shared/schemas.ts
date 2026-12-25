@@ -21,7 +21,10 @@ export const claimInput = z.strictObject({
 export const useLinkInput = z.strictObject({ token, key, characterId });
 export const signInInput = z.strictObject({ email, key });
 export const newFriendInput = z.strictObject({ name: profileInput.shape.name });
-export const accountInput = z.strictObject({ email });
+/** `from` is the character an existing account gives up. Without it, nothing moves. */
+export const accountInput = z.strictObject({ email, from: characterId.optional() });
+/** `id` is the character on the page, so a save never lands on another one. */
+export const saveMeInput = profileInput.extend({ id: characterId });
 export const changePasswordInput = z.strictObject({ key, newKey: key });
 
 export type Person = { name: string; role: 'owner' | 'friend' };
@@ -42,6 +45,10 @@ export type Friend = Character & {
     state: 'joined' | 'link-open' | 'no-link';
   } | null;
 };
+/** The character an email has already. Without a look of its own it goes when the account moves. */
+export type KnownFriend = { id: string; name: string; lines: string[]; hasOwnLook: boolean };
+/** A link for somebody new, nothing after a move, or a question before one. */
+export type GivenAccount = { token: string | null } | { known: KnownFriend };
 export type Villa = {
   me: { characterId: string; role: Person['role'] };
   characters: Character[];
@@ -59,6 +66,7 @@ export type ErrorCode =
   | 'link-expired'
   | 'not-you'
   | 'other-name'
+  | 'other-character'
   | 'full'
   | 'has-account'
   | 'server';

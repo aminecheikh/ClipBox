@@ -1,5 +1,6 @@
 import { starterLook, type Look } from '../../shared/look.ts';
-import { MAX_CHARACTERS, type Profile } from '../../shared/profile.ts';
+import { MAX_CHARACTERS } from '../../shared/limits.ts';
+import type { Profile } from '../../shared/profile.ts';
 import type { Character, CrewMember, Invited, Me, Villa } from '../../shared/schemas.ts';
 import { matchNamesStatement, personStatement, type PersonRow } from '../people/store.ts';
 import { shuffled } from './shuffled.ts';
@@ -44,17 +45,22 @@ export function characterStatement(db: D1Database, whose: Whose): D1PreparedStat
   return db.prepare(`${SELECT} WHERE ${condition}`).bind(id);
 }
 
-/** Changes the character and the name of its account together. */
+/**
+ * Changes the character and the name of its account together. With a person, it only changes the
+ * character if it is still theirs.
+ */
 export function saveProfileStatements(
   db: D1Database,
-  whose: Whose,
+  characterId: string,
   { name, lines }: Profile,
+  personId?: string,
 ): D1PreparedStatement[] {
-  const { condition, id } = isWhose(whose);
+  const values = [characterId, name, JSON.stringify(lines)];
+  const save = 'UPDATE characters SET name = ?2, lines = ?3 WHERE id = ?1';
   return [
-    db
-      .prepare(`UPDATE characters SET name = ?2, lines = ?3 WHERE ${condition}`)
-      .bind(id, name, JSON.stringify(lines)),
+    personId === undefined
+      ? db.prepare(save).bind(...values)
+      : db.prepare(`${save} AND person_id = ?4`).bind(...values, personId),
     matchNamesStatement(db),
   ];
 }
@@ -66,7 +72,7 @@ export async function saveCharacter(
   profile: Profile,
 ): Promise<Character | null> {
   const results = await db.batch<CharacterRow>([
-    ...saveProfileStatements(db, { characterId }, profile),
+    ...saveProfileStatements(db, characterId, profile),
     characterStatement(db, { characterId }),
   ]);
   const row = results.at(-1)?.results[0];
@@ -172,10 +178,13 @@ function toMe([characters, people]: D1Result[]): Me | null {
 export const readMe = async (db: D1Database, personId: string): Promise<Me | null> =>
   toMe(await db.batch(meStatements(db, personId)));
 
+/** A habit shows in the villa, so only people who are signed in may know it. */
+const withoutHabit = (look: Look): Look => ({ ...look, habit: undefined });
+
 /** Everybody's look for somebody with a link. Reads nothing else, so nothing else can slip out. */
 export async function readCrew(db: D1Database): Promise<CrewMember[]> {
   const { results } = await db.prepare('SELECT id, look FROM characters').all<LookRow>();
-  return shuffled(results.map((row) => ({ id: row.id, look: toLook(row) })));
+  return shuffled(results.map((row) => ({ id: row.id, look: withoutHabit(toLook(row)) })));
 }
 
 /** Everybody's look for visitors, without the ids. */
@@ -195,13 +204,15 @@ export async function readInvited(
   return { invited: { characterId: id, name, email, look }, role, hasOwnLook: row.look !== null };
 }
 
-/** Null if the account is gone. Then nothing was saved. */
+/** Null if the account is gone. Nothing is saved then, or if they have another character now. */
 export async function saveMe(
   db: D1Database,
   personId: string,
+  characterId: string,
   profile: Profile,
-): Promise<Me | null> {
-  const save = saveProfileStatements(db, { personId }, profile);
+): Promise<Me | 'other-character' | null> {
+  const save = saveProfileStatements(db, characterId, profile, personId);
   const results = await db.batch([...save, ...meStatements(db, personId)]);
-  return toMe(results.slice(save.length));
+  const me = toMe(results.slice(save.length));
+  return me && me.id !== characterId ? 'other-character' : me;
 }

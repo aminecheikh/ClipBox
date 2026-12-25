@@ -112,3 +112,11 @@ test('test_replacePassword_when_password_changed_meanwhile_changes_nothing', asy
   expect(await whoAmI(cookie)).toMatchObject(MAYA_IS_IN);
   expect((await useLink(token)).status).toBe(200);
 });
+
+test('test_changePassword_when_sent_again_after_a_lost_answer_says_it_worked', async () => {
+  const { cookie } = await join(MAYA);
+  expect((await change(cookie)).status).toBe(204);
+  expect((await change(cookie)).status).toBe(204);
+  expect((await signIn(MAYA, OTHER_KEY)).status).toBe(200);
+  expect((await change(cookie, KEY, THIRD_KEY)).status).toBe(401);
+});
